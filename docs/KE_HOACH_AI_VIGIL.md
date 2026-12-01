@@ -26,8 +26,8 @@ MediaPipe FaceMesh/iris → hướng nhìn → luật và ngưỡng (`exam_monit
 | Tài sản | Quy mô | Nhận xét |
 |---|---|---|
 | Quyết định của giám thị (`event_reviews`) | 90: **33 đúng, 49 sai**, 8 chưa rõ | Độ chính xác hiện tại ≈ **40%**. Đây là thước đo thật duy nhất, và cũng là nhãn để học. |
-| `VIGIL_707_ACTOR_CROPS` | 19.353 ảnh cắt người, 5 lớp | Lệch lớp nặng: HEAD_TURN_BACK chỉ 238 ảnh, PHONE 629. Chưa được dùng để huấn luyện gì. |
-| `models/classroom_best.pt` + `classroom_training/` | YOLO 5 lớp (back/front/side peeking, phone, no cheating) | Đã huấn luyện nhưng **pipeline SRS v2 không dùng**: nó chỉ chạy pose. |
+| `VIGIL_707_ACTOR_CROPS` | 19.353 ảnh cắt người, 5 lớp | Ảnh tĩnh: không dùng cho bài toán hành vi (cần chuỗi thời gian). |
+| `models/classroom_best.pt` + `classroom_training/` | YOLO 5 lớp học từ ảnh tĩnh | Pipeline SRS v2 không dùng; hướng ảnh tĩnh bị loại. |
 | Ground truth `india_classroom_gt.json`, 13 episode chú thích | Rất nhỏ | Đủ làm bộ kiểm thử khói, không đủ đo đạc. |
 | `staged_recording_sessions`, `staged_scenario_checklists` | Bảng có sẵn, **0 bản ghi** | Hạ tầng quay dàn dựng đã có nhưng chưa dùng. |
 
@@ -41,17 +41,20 @@ MediaPipe FaceMesh/iris → hướng nhìn → luật và ngưỡng (`exam_monit
 
 Vì vậy, chiến lược là **giữ khung luật làm xương sống và có thể giải thích được, rồi gắn các mô-đun học máy nhỏ vào đúng chỗ đang hỏng**. Mỗi bước đều phải được đo.
 
-## 3. Dataset công khai tìm được và cách tận dụng
+## 3. Dữ liệu: bắt buộc là video và có pose
 
-| Dataset | Nội dung | Dùng cho VIGIL | Lưu ý |
-|---|---|---|---|
-| [SCB-Dataset](https://github.com/Whiffe/SCB-dataset) ([paper](https://arxiv.org/abs/2304.02488)) | 13.330 ảnh, ~123 nghìn nhãn, khoảng 19–20 lớp hành vi lớp học, **có lớp giáo viên** (guide, board writing…), đọc/viết/cúi đầu/giơ tay/đứng | (a) Phân biệt **giáo viên và học sinh**, sửa thẳng lỗi B3. (b) Tiền huấn luyện bộ phân loại hành vi theo người. | Không ghi giấy phép rõ ràng: chỉ dùng cho nghiên cứu/nguyên mẫu và ghi nguồn. |
-| [Cheatomaly](https://www.frontiersin.org/journals/big-data/articles/10.3389/fdata.2026.1817120/full) (Frontiers 2026) | 94 video thi thật/công khai, nhãn mức video, phương pháp MIL + ViT | Bộ **đánh giá ngoài** cho Classroom, ý tưởng xếp hạng bất thường | Chưa thấy link tải công khai: cần liên hệ tác giả. |
-| OEP ([MIL paper](https://arxiv.org/abs/2402.06107)) | Video webcam của 24 thí sinh thi online | Đánh giá **VIGIL One** | Cần xin quyền truy cập. |
-| [Mendeley: suspicious behaviors](https://data.mendeley.com/datasets/39xs8th543) | 5.500 bản ghi head pose + gaze + điện thoại (MediaPipe) | Hiệu chỉnh ngưỡng One, huấn luyện bộ phân loại nhỏ trên đặc trưng | Dữ liệu mô phỏng, cùng công cụ MediaPipe như One. |
-| NTU RGB+D qua [PYSKL](https://arxiv.org/abs/2205.09443) | Mô hình skeleton (ST-GCN++, PoseC3D) đã huấn luyện sẵn | Backbone cho bộ phân loại chuỗi khớp xương **few-shot** | Lớp hành động khác lớp học; chỉ tận dụng biểu diễn. |
+Hành vi gian lận là **chuỗi chuyển động** (liếc, quay lại, rút vật, chuyền giấy), nên dataset ảnh tĩnh bị loại. Yêu cầu tối thiểu: **video, có (hoặc trích được) khớp xương theo thời gian**, và tốt nhất là cùng định dạng 17 khớp COCO mà YOLO11-Pose của VIGIL xuất ra. Như vậy mô hình học trên dataset có thể chạy thẳng trên đầu ra của pipeline.
 
-Nhận định: **không có dataset công khai nào khớp đủ** với "phòng thi Việt Nam, camera trên cao, theo ghế". Cách khả thi là ghép ba nguồn: dataset công khai để tiền huấn luyện, **nhãn của giám thị trong chính VIGIL**, và **quay dàn dựng có kịch bản**.
+| Nguồn | Dạng | Lớp hữu ích cho phòng thi | Truy cập | Vai trò |
+|---|---|---|---|---|
+| **NTU RGB+D 120: bản skeleton 2D** ([mmaction2](https://mmaction2.readthedocs.io/en/stable/dataset_zoo/skeleton.html), file `ntu120_2d.pkl`) | 114.480 clip, **17 khớp COCO từ HRNet**, có điểm tin cậy, có cảnh **2 người** | A11 đọc, A12 viết (bình thường); A28 gọi điện, A29 dùng điện thoại, A30 gõ phím, A33 xem đồng hồ, A35 cúi đầu, A25 cho tay vào túi, A31 chỉ tay; hai người: A56 đưa đồ, A57 chạm túi người khác, **A117 thì thầm**, **A118 trao đổi đồ vật** | Tải trực tiếp file pkl đã trích (vài GB); video gốc thì phải đăng ký với ROSE Lab ([repo](https://github.com/shahroudy/NTURGB-D)) | **Tiền huấn luyện** mô hình skeleton. Khớp đúng định dạng pose của VIGIL. |
+| **SAV: Student Action Video** ([paper](https://arxiv.org/abs/2409.00926), [repo](https://github.com/Ritatanz/SAV)) | 4.324 clip từ **758 lớp học thật**, 15 hành vi học sinh, nhãn kiểu AVA (box + nhãn theo thời gian) | Hành vi học sinh trong lớp (danh sách lớp nằm trong file nhãn trên Drive) | Link Google Drive + script cắt ffmpeg; **không có pose**, không ghi giấy phép (chỉ dùng nghiên cứu) | **Thu hẹp lệch miền:** chạy YOLO11-Pose của VIGIL lên clip để trích skeleton → dataset skeleton *trong lớp học thật*, góc camera giống phòng thi. |
+| EduNet ([paper](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8434086/)) | ~7.851 clip YouTube, 20 lớp (giáo viên + học sinh) | Phân biệt giáo viên/học sinh theo chuyển động | Chưa rõ cách tải | Dự phòng cho bài toán vai trò người. |
+| **Quay dàn dựng của VIGIL** (bảng `staged_recording_sessions` đã có) | Video phòng thi thật + pose + yaw/pitch do chính pipeline trích | Đúng các hành vi gian lận mà NTU/SAV không có: **liếc bài bên cạnh, quay ra sau, nhìn tài liệu dưới bàn, chuyền giấy** | Tự quay | **Fine-tune và đo cuối cùng.** Không thể thiếu. |
+
+Không tìm thấy dataset gian lận phòng thi có pose nào được công bố. Các bài báo về chủ đề này ([ví dụ](https://www.researchgate.net/publication/376124953_Exploring_the_potential_of_skeleton_and_machine_learning_in_classroom_cheating_detection)) đều tự thu thập và không phát hành dữ liệu. Vì vậy phải ghép: **NTU (học chuyển động tay/người) → SAV (học miền lớp học) → dữ liệu dàn dựng của VIGIL (học hành vi gian lận cụ thể)**.
+
+Lưu ý lệch miền với NTU: camera đặt ngang người và thấy toàn thân, còn phòng thi quay từ trên cao và bàn che chân. Khi tiền huấn luyện phải **chỉ dùng 13 khớp thân trên**, tăng cường dữ liệu bằng biến đổi phối cảnh (giả lập góc nhìn từ trên xuống), làm rơi khớp ngẫu nhiên, và thêm nhiễu giống YOLO11-Pose ở độ phân giải thấp.
 
 ## 4. Kế hoạch (theo thứ tự lợi ích / công sức)
 
@@ -60,29 +63,28 @@ Nhận định: **không có dataset công khai nào khớp đủ** với "phòn
 - Bộ đánh giá chuẩn `scripts/eval_classroom.py`: chạy pipeline trên các video có nhãn và xuất **precision theo sự cố, recall theo episode, số cảnh báo/giờ/phòng**. Dùng lại `evaluation/temporal_matcher.py`.
 - Tập "sự cố đã duyệt" (90 quyết định) làm tập kiểm tra cố định. Chỉ số mục tiêu đầu tiên: **precision 40% → ≥ 65%** mà không giảm số sự cố CONFIRMED bắt được.
 
-### Giai đoạn 1: Sửa tầng nhận thức bằng dữ liệu công khai (3–5 ngày)
+### Giai đoạn 1: Sửa tầng nhận thức (3–5 ngày)
 
-- **Vai trò người (giáo viên/học sinh):** fine-tune YOLO11 trên SCB (gộp các lớp giáo viên thành `teacher`, lớp học sinh thành `student`). Người là `teacher` thì không được gán ghế. Phương án rẻ hơn nếu không tải được: luật "đứng + di chuyển + ở ngoài mọi ROI quá N giây = giám thị/giáo viên".
 - **Gộp box trùng:** NMS theo khớp xương (OKS) giữa box nửa người và toàn thân trước khi gán ghế.
-- **Chồng ROI bàn sau/bàn trước:** gán ghế theo vị trí *hông/vai* và độ sâu (kích thước đầu) thay vì tâm box. Bàn sau có đầu nhỏ hơn và cao hơn trong ảnh.
+- **Chồng ROI bàn sau/bàn trước:** gán ghế theo vị trí *hông/vai* và độ sâu (kích thước đầu) thay vì tâm box.
+- **Giáo viên/giám thị:** luật chuyển động (đứng + di chuyển + ở ngoài mọi ROI quá N giây), sau này thay bằng lớp `teacher` của mô hình skeleton.
 
-### Giai đoạn 2: Bộ lọc cảnh báo sai học từ giám thị (2–3 ngày): **lợi ích lớn nhất**
+### Giai đoạn 2: Bộ lọc cảnh báo sai học từ giám thị (2–3 ngày)
 
-- Mỗi sự cố → vector đặc trưng (thời lượng, biên độ yaw/pitch, số tín hiệu, MULTI_PERSON, độ tin cậy pose, vị trí ghế, độ ổn định baseline…).
-- Huấn luyện **gradient boosting nhỏ** (LightGBM/sklearn) trên 82 quyết định CONFIRMED/REJECTED → điểm "đáng xem". Mô hình chỉ **xếp hạng lại và ẩn bớt**, không xóa sự cố nào.
-- **Học chủ động:** hàng đợi duyệt ưu tiên sự cố mô hình không chắc chắn. Mỗi lượt duyệt là một nhãn mới; mô hình huấn luyện lại hằng đêm. Đây là "dataset hành vi" tự lớn lên theo thời gian dùng.
+- Mỗi sự cố → vector đặc trưng (thời lượng, biên độ yaw/pitch, số tín hiệu, MULTI_PERSON, độ tin cậy pose…). Huấn luyện gradient boosting nhỏ trên 82 quyết định CONFIRMED/REJECTED để **xếp hạng lại** hàng đợi; mỗi lượt duyệt thêm là một nhãn mới.
 
-### Giai đoạn 3: Dataset dàn dựng + mô hình chuỗi khớp xương (1–2 tuần)
+### Giai đoạn 3: Mô hình hành vi trên chuỗi khớp xương: **trái tim của phần AI** (2–3 tuần)
 
-- Dùng bảng `staged_recording_sessions` đã có: 10–20 tình nguyện viên, 3 góc camera, kịch bản mỗi người 6–8 hành vi (liếc ngang, quay sau, cúi xem tài liệu dưới bàn, dùng điện thoại, chuyền giấy, chụm đầu) xen với hành vi bình thường. Khoảng 2–3 giờ video là đủ cho nguyên mẫu.
-- **Tự gán nhãn:** pipeline sinh episode, người chỉnh lại trong Data Workbench (đã có). Thời gian theo kịch bản cho nhãn gần đúng miễn phí.
-- **Mô hình:** chuỗi 2–4 giây của 17 khớp xương + yaw/pitch → **ST-GCN++ tiền huấn luyện NTU (PYSKL), fine-tune** hoặc TCN/GRU nhỏ. Chạy chỉ trên ghế đã có episode, nên tốn rất ít GPU. Đầu ra là *thêm một tín hiệu* vào `SeatRiskTracker`, không thay luật.
-- Dùng lại `VIGIL_707_ACTOR_CROPS` (19 nghìn ảnh) cho bộ phân loại ảnh cắt tư thế, cân bằng lớp bằng augmentation và lấy mẫu có trọng số.
+1. **Chuẩn hóa định dạng chung:** cửa sổ 3 giây (~30 khung ở 10 fps) × 13 khớp thân trên × (x, y, score), chuẩn hóa theo vai, kèm yaw/pitch từ SixDRepNet. Hai người cạnh nhau (đã có đồ thị bàn cạnh từ `HeadsTogetherMonitor`) ghép thành mẫu 2 người, giống các hành động tương tác trong NTU.
+2. **Tiền huấn luyện:** ST-GCN++ (nhẹ, chạy tốt trên RTX 4060) bằng mmaction2/PYSKL, trên tập con NTU-120 2D gồm khoảng 15 lớp ở trên + các lớp "bình thường", với tăng cường dữ liệu góc nhìn từ trên cao.
+3. **Thích nghi miền lớp học:** trích skeleton từ SAV bằng YOLO11-Pose của VIGIL, fine-tune tiếp.
+4. **Quay dàn dựng:** 10–20 tình nguyện viên, 2–3 góc camera, kịch bản 6–8 hành vi gian lận xen hành vi bình thường. Khoảng 2–3 giờ video. Pipeline tự trích pose và episode, người chỉnh nhãn trong Data Workbench (đã có). Fine-tune lần cuối, chia train/test **theo người** để không rò rỉ.
+5. **Tích hợp:** mô hình chỉ chạy trên ghế đang có episode nên chi phí GPU rất nhỏ. Đầu ra (xác suất từng hành vi) là **một tín hiệu thêm** cho `SeatRiskTracker`, không thay luật. Nhờ vậy mỗi sự cố vẫn giải thích được.
+6. **Đo:** precision/recall trên tập test dàn dựng và trên 90 sự cố đã duyệt, so trước và sau.
 
 ### Giai đoạn 4: VLM làm "ý kiến thứ hai" (tùy chọn, 2–3 ngày)
 
-- Chạy ngoại tuyến trên clip sự cố (không real-time): Qwen2.5-VL-3B lượng tử 4-bit vừa với RTX 4060 8 GB. Mô hình trả về mô tả ngắn ("thí sinh quay sang trái nhìn bài bạn khoảng 3 giây") và điểm đồng ý/không đồng ý.
-- Giá trị trình diễn cao: giám thị đọc được *lý do* bằng tiếng Việt. Các nghiên cứu 2025 cho thấy VLM thiên về kết luận "bình thường", nên chỉ dùng để giải thích và xếp hạng, không dùng để quyết định.
+- Chạy ngoại tuyến trên clip sự cố: Qwen2.5-VL-3B lượng tử 4-bit (vừa RTX 4060 8 GB) mô tả ngắn bằng tiếng Việt và cho điểm đồng ý/không. Chỉ dùng để giải thích và xếp hạng, không quyết định.
 
 ### VIGIL One (song song)
 
