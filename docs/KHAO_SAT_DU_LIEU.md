@@ -60,7 +60,7 @@ Những nhãn này đủ cho một **tập đo nhỏ**, không đủ để huấ
 |---|---|---|---|---|
 | **NTU RGB+D 120, skeleton 3D** (`ntu120_3d.pkl`, mmaction2/PYSKL) | 114.480 mẫu, 106 người, 25 khớp Kinect 3D | **2,08 GB**, tải trực tiếp (HTTP 200), không cần đăng ký | Khoảng 30 lớp (xem mục 3) | **Ưu tiên 1.** Có 3D nên chiếu lại được về góc camera phòng thi. |
 | NTU RGB+D 120, skeleton 2D HRNet (`ntu120_2d.pkl`) | 17 khớp COCO, góc camera ngang | **1,24 GB**, tải trực tiếp | Như trên | Cùng định dạng với YOLO-Pose nhưng sai góc nhìn. Chỉ dùng nếu bản 3D không ổn. |
-| **SAV**, Student Action Video ([repo](https://github.com/Ritatanz/SAV)) | 4.324 clip từ 758 lớp học thật, 15 hành vi, nhãn kiểu AVA | Google Drive, kèm script cắt ffmpeg; **không có pose**; không ghi giấy phép | Video học sinh *bình thường* | **Ưu tiên 2.** Chạy YOLO-Pose của VIGIL để trích skeleton; dùng làm dữ liệu "bình thường" đúng bối cảnh lớp học. |
+| SAV, Student Action Video ([repo](https://github.com/Ritatanz/SAV)) | 4.324 clip từ 758 lớp học thật | Google Drive | — | **Loại.** Chủ dự án đã khảo sát: phần lớn không dùng được; chỉ trích được 3 video, chính là `demo_video/classroom-0x.mp4`. |
 | HumanML3D + T2M-GPT / MoMask | Sinh chuỗi khớp 3D từ câu mô tả | Trọng số khoảng vài trăm MB đến 2 GB | Hành vi NTU không có (liếc bài bên cạnh, quay sau) | **Ưu tiên 3**, bổ sung, phải kiểm tra chất lượng bằng mắt. |
 | EduNet | 7.851 clip YouTube, 20 lớp | Chưa rõ cách tải | — | Dự phòng. |
 | Cheatomaly, OEP, dataset ảnh SCB | — | Không có link tải / ảnh tĩnh | — | Loại. |
@@ -79,9 +79,8 @@ Những nhãn này đủ cho một **tập đo nhỏ**, không đủ để huấ
 
 ## 4. Kết luận
 
-1. **Không có dataset gian lận phòng thi nào có pose.** Phải ghép: NTU 3D chiếu góc trên cao (hành vi có nhãn) + SAV trích pose (hành vi bình thường trong lớp) + 3 video demo (thích nghi phòng thi) + nhãn giám thị (đo).
+1. **Không có dataset gian lận phòng thi nào có pose, và SAV cũng không dùng được.** Nguồn còn lại: NTU 3D chiếu góc trên cao (hành vi có nhãn, gồm cả lớp bình thường như đọc/viết) + 3 video demo (hành vi bình thường thật của phòng thi, khoảng 98 phút·người) + nhãn giám thị (đo).
 2. **Chất lượng pose trên video phòng thi đủ dùng cho thân trên.** Cổ tay ở hàng xa là điểm yếu, cần masking khi huấn luyện.
 3. Bước cần làm tiếp:
    - Tải `ntu120_3d.pkl` (2,08 GB) và xây bộ chiếu 3D sang 2D theo góc camera đo từ chính 3 video.
-   - Tải một phần SAV.
    - Viết công cụ cắt chuỗi khớp xương theo ghế từ pipeline VIGIL.
