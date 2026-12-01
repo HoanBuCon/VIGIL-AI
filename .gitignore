@@ -132,3 +132,7 @@ videos/
 # Generated per build by packaging/build_vigil_one.py (Hub address of that build)
 packaging/vigil-one.json
 
+
+# Behaviour model: external skeleton data, extracted sequences, checkpoints
+data/external/
+data/behavior/
