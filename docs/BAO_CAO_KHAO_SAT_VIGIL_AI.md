@@ -255,4 +255,4 @@ Bên cạnh đó có một số khoảng trống nền tảng: chưa có chính 
 | Phân quyền API ghi (P0) | ✅ | `writes_need` cho 10 router: cấu hình phòng cần CHIEF, vận hành cần PROCTOR, công cụ dữ liệu cần ADMIN. Hub nghe ngoài loopback thì tự bật `VIGIL_AUTH_MODE=required`. |
 | Phiên One bỏ dở (P1) | ✅ | Watchdog đóng phiên im lặng quá `VIGIL_ONE_ABANDON_MINUTES` (mặc định 15): tín hiệu `ONE_ABANDONED`, phân tích nốt, ghép video. |
 | Camera trùng (P1) | ✅ | Sửa script tạo trùng; `merge_duplicate_cameras` chạy khi khởi động (CSDL thật: 56 → 13 camera, giữ nguyên 140 ghế). |
-| CI (P1) | ✅ | `.github/workflows/ci.yml`: pytest (CPU), ruff (lỗi nghiêm trọng), kiểm tra cú pháp JS. `requirements.txt` chuyển sang UTF-8 và cài được trực tiếp (thêm index CUDA 12.4). |
+| CI (P1) | Đã bỏ | Workflow GitHub Actions đã gỡ theo quyết định của dự án; test chạy tay bằng `python -m pytest`. `requirements.txt` đã chuyển sang UTF-8 và cài được trực tiếp (thêm index CUDA 12.4). |

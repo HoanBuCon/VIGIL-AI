@@ -1,7 +1,7 @@
 # VIGIL AI: pinned runtime packages (Python 3.11).
 # torch / torchvision are the CUDA 12.4 builds; the extra index below makes `pip install -r` find them.
-# CPU-only machines and CI: install torch==2.6.0 torchvision==0.21.0 from https://download.pytorch.org/whl/cpu
-# first, then the rest (see .github/workflows/ci.yml).
+# CPU-only machines: install torch==2.6.0 torchvision==0.21.0 from https://download.pytorch.org/whl/cpu
+# first, then the rest.
 --extra-index-url https://download.pytorch.org/whl/cu124
 
 absl-py==2.5.0
