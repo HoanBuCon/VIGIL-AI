@@ -80,6 +80,7 @@ def confusion(y: np.ndarray, pred: np.ndarray, k: int = NUM_CLASSES) -> np.ndarr
 
 
 def metrics_from_confusion(cm: np.ndarray) -> Dict[str, object]:
+    k = cm.shape[0]  # an older checkpoint has fewer classes than GROUPS
     tp = np.diag(cm).astype(np.float64)
     prec = tp / np.maximum(cm.sum(0), 1)
     rec = tp / np.maximum(cm.sum(1), 1)
@@ -87,7 +88,7 @@ def metrics_from_confusion(cm: np.ndarray) -> Dict[str, object]:
     present = cm.sum(1) > 0  # a class absent from the set does not count in the macro average
     return {
         "per_class": {g: {"precision": float(prec[i]), "recall": float(rec[i]), "f1": float(f1[i]), "support": int(cm[i].sum())}
-                      for i, g in enumerate(GROUPS)},
+                      for i, g in enumerate(GROUPS[:k])},
         "macro_f1": float(f1[present].mean()) if present.any() else 0.0,
         "accuracy": float(tp.sum() / max(cm.sum(), 1)),
         "confusion": cm.tolist(),
@@ -102,11 +103,16 @@ def class_weights(y: np.ndarray, k: int = NUM_CLASSES) -> torch.Tensor:
 
 
 @torch.no_grad()
-def predict_proba(model: nn.Module, x: Union[np.ndarray, torch.Tensor], device: torch.device, batch: int = 1024) -> np.ndarray:
-    """Softmax of normalised windows ``[N, T, 9, 3]``."""
+def predict_proba(model: nn.Module, x: Union[np.ndarray, torch.Tensor], device: torch.device, batch: int = 1024,
+                  head: Union[np.ndarray, torch.Tensor, None] = None, with_head: bool = False) -> np.ndarray:
+    """Softmax of normalised windows ``[N, T, 9, 3]`` (``head`` ``[N, T, 2]`` when the model reads it)."""
     model.eval()
     x = torch.as_tensor(x)
-    out = [torch.softmax(model(build_features(x[i:i + batch].to(device))).float(), dim=-1).cpu() for i in range(0, len(x), batch)]
+    h = None if head is None else torch.as_tensor(head)
+    out = []
+    for i in range(0, len(x), batch):
+        feats = build_features(x[i:i + batch].to(device), None if h is None else h[i:i + batch], with_head)
+        out.append(torch.softmax(model(feats).float(), dim=-1).cpu())
     return torch.cat(out).numpy() if out else np.zeros((0, NUM_CLASSES), dtype=np.float32)
 
 

@@ -39,7 +39,11 @@ KINECT = {"head": 3, "l_shoulder": 4, "r_shoulder": 8, "l_elbow": 5, "r_elbow": 
 
 # Behaviour groups and the NTU-120 actions (1-based A-numbers) that stand for them.
 # Finger signs cannot be told apart without hand keypoints, so they form one group.
-GROUPS: Tuple[str, ...] = ("NORMAL", "DEVICE", "REACH_HIDDEN", "PAPER", "SIGNAL", "FACE_EAR")
+# New groups are only ever appended, so the indices of an older checkpoint stay valid
+# (``LEGACY_GROUPS`` are the six of the NTU-only model).  NEIGHBOUR_LEAN (leaning towards a
+# desk-mate, heads together over one paper) has no NTU action: it comes from real windows only.
+GROUPS: Tuple[str, ...] = ("NORMAL", "DEVICE", "REACH_HIDDEN", "PAPER", "SIGNAL", "FACE_EAR", "NEIGHBOUR_LEAN")
+LEGACY_GROUPS: Tuple[str, ...] = GROUPS[:6]
 NTU_GROUP: Dict[int, str] = {
     **{a: "NORMAL" for a in (1, 11, 12, 34, 35, 36, 37, 39, 40, 68, 79, 96)},
     **{a: "DEVICE" for a in (28, 29, 30, 32, 33)},
