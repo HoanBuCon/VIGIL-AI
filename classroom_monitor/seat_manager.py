@@ -41,6 +41,11 @@ HEAD_FALLBACK_MAX_HEIGHT_RATIO = 2.5
 # window, a standing adult's only while they stop there.  The window must be
 # long enough that someone standing at a desk for a while is still the exception.
 STAFF_RESIDENCY_WINDOW_MS = 30000.0
+# Two people whose shoulders differ by at least this many shoulder widths in
+# height in the image, and by at most ROW_MAX_SIDEWAYS sideways, are in
+# different rows, one behind the other
+ROW_MIN_SHOULDER_OFFSET = 0.4
+ROW_MAX_SIDEWAYS = 1.25
 
 
 class SeatState:
@@ -411,6 +416,12 @@ class SeatManager:
         mapped_results: Dict[str, Optional[Detection]] = {}
 
         for seat_code, occ in self.occupancies.items():
+            if len(occ.candidate_detections) > 1:
+                # A student of the next row seen over the seat's own student is not a second person at this desk
+                lead = self._select_primary(occ, occ.candidate_detections, frame_w=frame_w, frame_h=frame_h)
+                occ.candidate_detections = [
+                    d for d in occ.candidate_detections if d is lead or not self._in_other_row(lead, d)
+                ]
             candidates = occ.candidate_detections
             occ.person_count = len(candidates)
             self._update_person_baseline(occ, len(candidates), timestamp_ms)
@@ -478,6 +489,22 @@ class SeatManager:
         if not (x1 <= x <= x2 and y1 <= y <= y2):
             return None  # keypoints that do not belong to this box
         return (x, y, float(np.hypot(left[0] - right[0], left[1] - right[1])))
+
+    @classmethod
+    def _in_other_row(cls, lead: Detection, other: Detection) -> bool:
+        """True when ``other`` and ``lead`` are one behind the other, not at one desk.
+
+        Seen from the front and above, a student farther back has their shoulders
+        clearly higher in the image than the one in front and is largely hidden by
+        them.  Which of the two is the seat's own is not told by the geometry (the
+        detections swap places from frame to frame), so only one of them is counted;
+        a second person at the same desk shares the shoulder line.
+        """
+        a, b = cls._shoulders(lead), cls._shoulders(other)
+        if a is None or b is None:
+            return False
+        scale = max((a[2] + b[2]) / 2.0, 1.0)
+        return abs(b[1] - a[1]) >= ROW_MIN_SHOULDER_OFFSET * scale and abs(b[0] - a[0]) <= ROW_MAX_SIDEWAYS * scale
 
     @classmethod
     def _shoulders_inside(

@@ -87,6 +87,7 @@ class BehaviorPatternEngine:
         attention_min_turn_ms: float = 2000.0,
         attention_min_offset_overlap: float = 0.5,
         attention_repeat_ms: Optional[float] = 3000.0,
+        glance_min_offset_overlap: float = 0.0,
     ):
         self.seat_graph = seat_graph or SeatGraph()
         self.glance_rolling_window_ms = glance_rolling_window_ms
@@ -106,6 +107,12 @@ class BehaviorPatternEngine:
         # While the same look continues, it counts again every this many ms
         # (None: once per head turn), so a longer look weighs more.
         self.attention_repeat_ms = attention_repeat_ms
+        # A head turn counts as a glance only when the head also moved toward
+        # that side over the shoulders (pose keypoints) for this share of it:
+        # a turn seen by the head-pose model alone is often a face half hidden
+        # behind the student in front.  0 (the engine default) disables the check;
+        # the runtime config turns it on.
+        self.glance_min_offset_overlap = glance_min_offset_overlap
         # head-turn episode id -> (times counted, last time counted)
         self._attention_emitted_turns: Dict[str, Tuple[int, float]] = {}
 
@@ -251,7 +258,8 @@ class BehaviorPatternEngine:
         # Check Left glances (strictly requires configured left neighbor)
         left_neighbor = seat_context.neighbors.left_neighbor_id
         left_turns = (
-            [ep for ep in all_recent if ep.episode_type == EpisodeType.HEAD_TURN_LEFT.value]
+            [ep for ep in all_recent if ep.episode_type == EpisodeType.HEAD_TURN_LEFT.value
+             and self._offset_corroborates(ep, all_recent, EpisodeType.HEAD_OFFSET_LEFT.value, timestamp_ms)]
             if left_neighbor is not None
             else []
         )
@@ -259,7 +267,8 @@ class BehaviorPatternEngine:
         # Check Right glances (strictly requires configured right neighbor)
         right_neighbor = seat_context.neighbors.right_neighbor_id
         right_turns = (
-            [ep for ep in all_recent if ep.episode_type == EpisodeType.HEAD_TURN_RIGHT.value]
+            [ep for ep in all_recent if ep.episode_type == EpisodeType.HEAD_TURN_RIGHT.value
+             and self._offset_corroborates(ep, all_recent, EpisodeType.HEAD_OFFSET_RIGHT.value, timestamp_ms)]
             if right_neighbor is not None
             else []
         )
@@ -308,6 +317,21 @@ class BehaviorPatternEngine:
         )
         self._pattern_cooldowns[cooldown_key] = timestamp_ms
         return pattern
+
+    def _offset_corroborates(
+        self, turn: TemporalEpisode, episodes: List[TemporalEpisode], offset_type: str, timestamp_ms: float
+    ) -> bool:
+        """Share of the head turn during which the head also sat off to that side."""
+        if self.glance_min_offset_overlap <= 0:
+            return True
+        turn_end = turn.end_timestamp_ms if turn.end_timestamp_ms is not None else timestamp_ms
+        duration = max(turn_end - turn.start_timestamp_ms, 1.0)
+        overlap = sum(
+            max(0.0, min(turn_end, off.end_timestamp_ms if off.end_timestamp_ms is not None else timestamp_ms)
+                - max(turn.start_timestamp_ms, off.start_timestamp_ms))
+            for off in episodes if off.episode_type == offset_type
+        )
+        return overlap / duration >= self.glance_min_offset_overlap
 
     def _count_distinct_glances(self, turns: List[TemporalEpisode], timestamp_ms: float) -> int:
         """Number of separate glances after merging fragments of one head turn."""

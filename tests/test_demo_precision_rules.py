@@ -168,3 +168,51 @@ def test_heads_together_incident_names_the_partner_and_is_mirrored():
     # the partner's profile now carries the incident, so it is not raised twice
     assert tracker.mirror_pair_incident(event, "B", ts + 1000.0) is None
     assert tracker.profiles["B"].active_event is mirrored
+
+
+# --- a student of the next row is not a second person at the desk -----------------
+
+def test_student_behind_the_seats_student_is_not_counted_either_way_round():
+    mgr = _one_seat(400.0)
+    front = _posed((100, 150, 220, 380), ((120, 250), (200, 250)))   # sw 80, shoulders at y 250
+    behind = _posed((60, 60, 190, 240), ((80, 190), (160, 190)))     # shoulders 0.75 sw higher, overlapping
+    for ts in range(0, 3000, 200):
+        mgr.map_detections_to_seats([front, behind], float(ts))
+        assert mgr.occupancies["S1"].person_count == 1
+    # whichever of the two the seat followed before, still one person
+    mgr.occupancies["S1"].last_primary_bbox = behind.bbox
+    mgr.map_detections_to_seats([front, behind], 3200.0)
+    assert mgr.occupancies["S1"].person_count == 1
+
+
+def test_person_on_the_same_shoulder_line_still_counts():
+    mgr = _one_seat(400.0)
+    a = _posed((40, 150, 160, 380), ((60, 250), (140, 250)))
+    b = _posed((200, 160, 320, 380), ((220, 260), (300, 260)))
+    mgr.map_detections_to_seats([a, b], 0.0)
+    assert mgr.occupancies["S1"].person_count == 2
+
+
+# --- a glance needs the head to have moved over the shoulders as well -------------
+
+def _turn(ep_type: str, start: float, end: float):
+    from classroom_monitor.temporal_episode_engine import EpisodeState, TemporalEpisode
+    return TemporalEpisode(episode_id=f"{ep_type}-{start}", seat_id="S1", episode_type=ep_type,
+                           start_timestamp_ms=start, end_timestamp_ms=end, state=EpisodeState.ENDED)
+
+
+def test_head_turn_without_head_offset_is_not_a_glance():
+    from classroom_monitor.behavior_pattern_engine import BehaviorPatternEngine
+    engine = BehaviorPatternEngine(glance_min_offset_overlap=0.3)
+    turns = [_turn(EpisodeType.HEAD_TURN_LEFT.value, 0, 2000), _turn(EpisodeType.HEAD_TURN_LEFT.value, 5000, 7000)]
+    offsets = [_turn(EpisodeType.HEAD_OFFSET_LEFT.value, 0, 1800), _turn(EpisodeType.HEAD_OFFSET_LEFT.value, 5000, 6500)]
+    assert all(engine._offset_corroborates(t, turns + offsets, EpisodeType.HEAD_OFFSET_LEFT.value, 8000.0) for t in turns)
+    assert not any(engine._offset_corroborates(t, turns, EpisodeType.HEAD_OFFSET_LEFT.value, 8000.0) for t in turns)
+    other_side = [_turn(EpisodeType.HEAD_OFFSET_RIGHT.value, 0, 2000)]
+    assert not engine._offset_corroborates(turns[0], turns + other_side, EpisodeType.HEAD_OFFSET_LEFT.value, 8000.0)
+
+
+def test_runtime_config_turns_the_glance_corroboration_on():
+    from classroom_monitor.config import resolve_runtime_config  # noqa: F401
+    import inspect, classroom_monitor.config as cfg
+    assert '"glance_min_offset_overlap"' in inspect.getsource(cfg)

@@ -246,6 +246,8 @@ def resolve_runtime_config(
         "multi_person_dwell_ms": float(pat_scene.get("multi_person_dwell_ms", 2500.0)),
         "below_desk_min_duration_ms": float(pat_scene.get("below_desk_min_duration_ms", 1500.0)),
         "glance_merge_gap_ms": float(pat_scene.get("glance_merge_gap_ms", base.head_merge_gap_ms)),
+        # Pipeline runs want a glance corroborated by the head moving over the shoulders
+        "glance_min_offset_overlap": float(pat_scene.get("glance_min_offset_overlap", 0.3)),
     }
 
     # 4. Seat Risk Tracker
