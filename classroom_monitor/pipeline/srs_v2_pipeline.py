@@ -7,6 +7,8 @@ same frame/config produces the same episodes, patterns and incidents.
 
 from __future__ import annotations
 
+import logging
+import os
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
@@ -29,6 +31,8 @@ from classroom_monitor.scene_context import CapabilityStatus, SceneProfile, Seat
 from classroom_monitor.seat_manager import SeatManager, SeatState
 from classroom_monitor.seat_risk_tracker import SeatRiskTracker
 from classroom_monitor.temporal_episode_engine import TemporalEpisode, TemporalEpisodeEngine
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:  # type only: importing classroom_monitor.demo here closes an import cycle
     from classroom_monitor.demo.config import DemoVideoConfig
@@ -131,6 +135,10 @@ class SRSv2Pipeline:
         self.head_offset_baseline = HeadOffsetBaseline()
         # Desk mates bringing their heads together (pair-level, keypoints only)
         self.heads_together = HeadsTogetherMonitor(seat_graph)
+        # Desk-mate pair model as a second heads-together signal (optional, see ``_pair_patterns``)
+        self.pair_config: Dict[str, Any] = dict(runtime_config.get("pair_model") or {})
+        self.pair_monitor: Optional[Any] = None
+        self._pair_resolved = False
         self.seat_hpe_cache: Dict[str, Tuple[HeadOrientationEstimate, float]] = {}
         self.last_hpe_time: Dict[str, float] = {}
         self.scheduled_hpe_cycles = 0
@@ -252,20 +260,20 @@ class SRSv2Pipeline:
                     timestamp_ms=timestamp_ms,
                 )
             )
-        patterns.extend(
-            self.heads_together.update(
-                {
-                    seat_code: (
-                        # Staff passing a desk are not a desk mate leaning in
-                        None if getattr(occupancy, "passing_by", False) else occupancy.assigned_detection,
-                        len(occupancy.candidate_detections),
-                        int(getattr(occupancy, "expected_person_count", 1) or 1),
-                    )
-                    for seat_code, occupancy in self.seat_manager.occupancies.items()
-                },
-                timestamp_ms,
-            )
+        rule_patterns = self.heads_together.update(
+            {
+                seat_code: (
+                    # Staff passing a desk are not a desk mate leaning in
+                    None if getattr(occupancy, "passing_by", False) else occupancy.assigned_detection,
+                    len(occupancy.candidate_detections),
+                    int(getattr(occupancy, "expected_person_count", 1) or 1),
+                )
+                for seat_code, occupancy in self.seat_manager.occupancies.items()
+            },
+            timestamp_ms,
         )
+        patterns.extend(rule_patterns)
+        patterns.extend(self._pair_patterns(frame, timestamp_ms, rule_patterns))
         timings["patterns"] = (time.perf_counter() - started) * 1000.0
 
         started = time.perf_counter()
@@ -313,6 +321,67 @@ class SRSv2Pipeline:
             head_unreliable_seats=self.head_gate.unreliable_seats() if self.head_gate is not None else set(),
             timings_ms=timings,
         )
+
+    def _resolve_pair_monitor(self, frame: np.ndarray) -> Optional[Any]:
+        """The pair model, built once from the seat polygons; None (and never retried) when off or unavailable.
+
+        ``runtime_config["pair_model"]``: ``enabled`` (True / False / None = on when the checkpoint exists; env ``VIGIL_PAIR_MODEL=0|1`` overrides),
+        ``checkpoint``, ``threshold`` (default: the one stored in the checkpoint).  Any failure turns it off.
+        """
+        if self._pair_resolved:
+            return self.pair_monitor
+        self._pair_resolved = True
+        try:
+            from classroom_monitor.behavior_model.pair import find_pairs
+            from classroom_monitor.behavior_model.pair_monitor import DEFAULT_CHECKPOINT, PairLeanMonitor, checkpoint_available
+
+            checkpoint = self.pair_config.get("checkpoint") or DEFAULT_CHECKPOINT
+            enabled = self.pair_config.get("enabled")
+            env = os.environ.get("VIGIL_PAIR_MODEL", "").strip().lower()  # A/B switch for evaluations
+            if env in ("0", "off", "false"):
+                enabled = False
+            elif env in ("1", "on", "true"):
+                enabled = True
+            if enabled is None:
+                enabled = checkpoint_available(checkpoint)
+            if not enabled:
+                return None
+            polygons = {
+                code: seat.polygon_for_frame(frame_w=frame.shape[1], frame_h=frame.shape[0])
+                for code, seat in self.seat_manager.seats.items() if hasattr(seat, "polygon_for_frame")
+            }
+            pairs = find_pairs(polygons)
+            if pairs:
+                self.pair_monitor = PairLeanMonitor(pairs, checkpoint, threshold=self.pair_config.get("threshold"))
+        except Exception:  # an optional signal must never stop the analysis
+            logger.warning("pair model disabled", exc_info=True)
+            self.pair_monitor = None
+        return self.pair_monitor
+
+    def _pair_patterns(self, frame: np.ndarray, timestamp_ms: float, rule_patterns: List[BehaviorPattern]) -> List[BehaviorPattern]:
+        """Heads-together patterns from the desk-mate pair model (``[]`` when it is off)."""
+        monitor = self._resolve_pair_monitor(frame)
+        if monitor is None:
+            return []
+        try:
+            keypoints = {
+                seat_code: (
+                    np.asarray(occupancy.assigned_detection.keypoints, dtype=np.float32)[:17, :3]
+                    if occupancy.state in (SeatState.OCCUPIED, SeatState.MULTIPLE_PERSON)
+                    and not getattr(occupancy, "passing_by", False)
+                    and occupancy.assigned_detection is not None
+                    and occupancy.assigned_detection.keypoints is not None
+                    and len(occupancy.assigned_detection.keypoints) >= 17
+                    else None
+                )
+                for seat_code, occupancy in self.seat_manager.occupancies.items()
+            }
+            rule_pairs = [p.metadata["pair"] for p in rule_patterns if p.metadata.get("pair")]
+            return monitor.update(keypoints, timestamp_ms, rule_pairs)
+        except Exception:
+            logger.warning("pair model failed, disabled", exc_info=True)
+            self.pair_monitor = None
+            return []
 
     def _attach_focus(self, incident: ClassroomEvent, seat_code: str, occupancy: Any, frame: np.ndarray) -> None:
         """Reviewer highlight is display data: it must never stop the analysis."""

@@ -239,3 +239,68 @@ def test_scorer_scores_occupied_pairs_every_stride(tmp_path):
     assert all(0.0 <= p <= 1.0 for p in last.values())
     out = sc.run_batch(np.zeros((4, WINDOW, 2, 9, 3), np.float32))
     assert out.shape == (4,) and np.isfinite(out).all()
+
+
+# --------------------------------------------------------------------------- sustained monitor and pipeline hook
+from classroom_monitor.behavior_model.pair_monitor import PairLeanMonitor, checkpoint_available  # noqa: E402
+
+
+class _FakeScorer:
+    """Stands in for ``PairScorer``: returns the scripted score of the pair every call."""
+
+    threshold = 0.9
+
+    def __init__(self, scores):
+        self.scores, self.i = scores, 0
+
+    def update(self, frame):
+        s = self.scores[min(self.i, len(self.scores) - 1)]
+        self.i += 1
+        return {("A", "B"): s} if s is not None else {}
+
+
+def _run(monitor: PairLeanMonitor, n: int, rule_pairs_at=()):
+    out = []
+    for i in range(n):
+        out.append((i * 100.0, monitor.update({}, i * 100.0, [("A", "B")] if i in rule_pairs_at else ())))
+    return out
+
+
+def test_monitor_needs_sustained_scores_then_emits_for_both_seats_with_hysteresis():
+    scores = [0.95] * 4 + [0.2] * 3 + [0.95] * 12 + [0.85] * 3 + [0.2] * 3  # a short burst, a gap, a sustained lean, a dip above the release level
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer(scores), sustain_windows=6, repeat_ms=1500.0)
+    out = _run(m, len(scores))
+    emitted = [(t, p) for t, p in out if p]
+    assert emitted and emitted[0][0] >= (4 + 3 + 6 - 1) * 100.0  # not for the 4-window burst
+    first = emitted[0][1]
+    assert {p.seat_id for p in first} == {"A", "B"} and {p.target_neighbor_id for p in first} == {"A", "B"}
+    assert all(p.pattern_type == "HEADS_TOGETHER" and p.metadata["source"] == "pair_model" for p in first)
+    assert all(b[0] - a[0] >= 1500.0 for a, b in zip(emitted, emitted[1:]))  # repeat interval
+    assert not m.states[("A", "B")].active  # released at the end
+
+
+def test_monitor_stays_quiet_where_the_rules_raised_the_pair():
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer([0.95] * 20), sustain_windows=3, repeat_ms=500.0)
+    out = _run(m, 20, rule_pairs_at=range(0, 20, 5))
+    assert not any(p for _, p in out)
+
+
+def test_monitor_samples_at_ten_hertz_whatever_the_frame_rate():
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer([0.0]), sustain_windows=3)
+    for i in range(90):  # 30 fps for 3 s
+        m.update({}, i * 33.3)
+    assert m.scorer.i == 30
+
+
+def test_pipeline_without_checkpoint_is_a_no_op(tmp_path):
+    from classroom_monitor.pipeline.srs_v2_pipeline import SRSv2Pipeline
+
+    pipe = SRSv2Pipeline.__new__(SRSv2Pipeline)
+    pipe.pair_config = {"checkpoint": str(tmp_path / "missing.pt")}
+    pipe.pair_monitor, pipe._pair_resolved = None, False
+    assert not checkpoint_available(tmp_path / "missing.pt")
+    assert pipe._pair_patterns(np.zeros((10, 10, 3), np.uint8), 0.0, []) == []
+    assert pipe._pair_resolved and pipe.pair_monitor is None
+    pipe2 = SRSv2Pipeline.__new__(SRSv2Pipeline)
+    pipe2.pair_config, pipe2.pair_monitor, pipe2._pair_resolved = {"enabled": False}, None, False
+    assert pipe2._pair_patterns(np.zeros((10, 10, 3), np.uint8), 0.0, []) == []
