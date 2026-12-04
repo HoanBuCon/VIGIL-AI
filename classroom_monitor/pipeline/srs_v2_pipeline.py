@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-from classroom_monitor.behavior_pattern_engine import BehaviorPattern, BehaviorPatternEngine
+from classroom_monitor.behavior_pattern_engine import BehaviorPattern, BehaviorPatternEngine, PatternType
 from classroom_monitor.detector import PoseClassroomDetector, pose_detector_for
 from classroom_monitor.head_pose_provider import (
     AdaptiveYawBaseline,
@@ -256,7 +256,8 @@ class SRSv2Pipeline:
             self.heads_together.update(
                 {
                     seat_code: (
-                        occupancy.assigned_detection,
+                        # Staff passing a desk are not a desk mate leaning in
+                        None if getattr(occupancy, "passing_by", False) else occupancy.assigned_detection,
                         len(occupancy.candidate_detections),
                         int(getattr(occupancy, "expected_person_count", 1) or 1),
                     )
@@ -282,22 +283,20 @@ class SRSv2Pipeline:
                 seat_context=context,
             )
             if incident is not None:
-                # Reviewer highlight is display data: it must never stop the analysis
-                try:
-                    seat_def = self.seat_manager.seats.get(seat_code)
-                    polygon = (
-                        seat_def.polygon_for_frame(frame_w=frame.shape[1], frame_h=frame.shape[0])
-                        if hasattr(seat_def, "polygon_for_frame") else np.zeros((0, 2))
-                    )
-                    incident.metadata["focus"] = incident_focus(
-                        seat_polygon=polygon,
-                        person_bbox=incident.bbox,
-                        current_bbox=getattr(occupancy.assigned_detection, "bbox", None),
-                        frame_shape=frame.shape,
-                    )
-                except Exception:
-                    pass
+                self._attach_focus(incident, seat_code, occupancy, frame)
                 incidents.append(incident)
+        # Desk mates with their heads together: the partner's seat is reviewed too
+        for incident in list(incidents):
+            partner_code = incident.metadata.get("partner_seat_id")
+            partner = self.seat_manager.occupancies.get(partner_code) if partner_code else None
+            if partner is None or False:
+                continue
+            mirrored = self.risk_tracker.mirror_pair_incident(
+                incident, partner_code, timestamp_ms, detection=partner.assigned_detection
+            )
+            if mirrored is not None:
+                self._attach_focus(mirrored, partner_code, partner, frame)
+                incidents.append(mirrored)
         timings["risk"] = (time.perf_counter() - started) * 1000.0
 
         return SRSv2FrameResult(
@@ -314,6 +313,23 @@ class SRSv2Pipeline:
             head_unreliable_seats=self.head_gate.unreliable_seats() if self.head_gate is not None else set(),
             timings_ms=timings,
         )
+
+    def _attach_focus(self, incident: ClassroomEvent, seat_code: str, occupancy: Any, frame: np.ndarray) -> None:
+        """Reviewer highlight is display data: it must never stop the analysis."""
+        try:
+            seat_def = self.seat_manager.seats.get(seat_code)
+            polygon = (
+                seat_def.polygon_for_frame(frame_w=frame.shape[1], frame_h=frame.shape[0])
+                if hasattr(seat_def, "polygon_for_frame") else np.zeros((0, 2))
+            )
+            incident.metadata["focus"] = incident_focus(
+                seat_polygon=polygon,
+                person_bbox=incident.bbox,
+                current_bbox=getattr(occupancy.assigned_detection, "bbox", None),
+                frame_shape=frame.shape,
+            )
+        except Exception:
+            pass
 
     def _relate_head_offset(self, seat_code: str, seat_observations: List[RawObservation], timestamp_ms: float) -> None:
         """Express the head offset against the student's usual posture, subject-centric.

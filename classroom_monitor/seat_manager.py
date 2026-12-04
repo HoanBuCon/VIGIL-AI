@@ -35,6 +35,12 @@ DUPLICATE_SHOULDER_RATIO = 0.35
 # A person is matched to a seat by the head only when their box is at most
 # this many times the ROI's height (a seated student, not a standing adult)
 HEAD_FALLBACK_MAX_HEIGHT_RATIO = 2.5
+# A teacher or invigilator cannot be told from a seated student by the pose
+# (seated students in the front rows show their legs as well), but they do not
+# stay: a seated student's spot is occupied for nearly all of the recent
+# window, a standing adult's only while they stop there.  The window must be
+# long enough that someone standing at a desk for a while is still the exception.
+STAFF_RESIDENCY_WINDOW_MS = 30000.0
 
 
 class SeatState:
@@ -183,6 +189,9 @@ class SeatOccupancy:
     established_person_count: Optional[int] = None
     count_history: Deque[Tuple[float, int]] = field(default_factory=deque)
     last_primary_bbox: Optional[Tuple[int, int, int, int]] = None
+    # The seat's only person has not been at their spot for most of the recent
+    # window (staff walking through, or a student whose detection flickers).
+    passing_by: bool = False
 
     @property
     def expected_person_count(self) -> int:
@@ -218,7 +227,7 @@ class SeatManager:
         self.seats: Dict[str, SeatDefinition] = {}
         self.occupancies: Dict[str, SeatOccupancy] = {}
         # People walking between the rows (teacher, proctor) are not seat occupants
-        self.residency = ResidencyMap()
+        self.residency = ResidencyMap(window_ms=STAFF_RESIDENCY_WINDOW_MS)
 
     def load_seats(self, seat_defs: List[SeatDefinition] | List[Dict[str, Any]]) -> None:
         """Load or update seat definitions."""
@@ -385,6 +394,19 @@ class SeatManager:
                 unmapped.extend(d for d in occ.candidate_detections if id(d) in passers_by)
                 occ.candidate_detections = residents
 
+        # A head or arm that overlaps the ROI is not a person sitting in it.  Where
+        # a seat has someone whose shoulders are inside, anyone else whose
+        # shoulders are outside is a neighbour leaning in or a passer-by.
+        for occ in self.occupancies.values():
+            if len(occ.candidate_detections) < 2:
+                continue
+            seated = [d for d in occ.candidate_detections
+                      if self._shoulders_inside(occ.seat, d, frame_w=frame_w, frame_h=frame_h)]
+            if seated and len(seated) < len(occ.candidate_detections):
+                seated_ids = {id(d) for d in seated}
+                unmapped.extend(d for d in occ.candidate_detections if id(d) not in seated_ids)
+                occ.candidate_detections = seated
+
         # Step 2: Update Occupancy states and resolve multiple-person situations
         mapped_results: Dict[str, Optional[Detection]] = {}
 
@@ -392,6 +414,8 @@ class SeatManager:
             candidates = occ.candidate_detections
             occ.person_count = len(candidates)
             self._update_person_baseline(occ, len(candidates), timestamp_ms)
+
+            occ.passing_by = bool(candidates) and all(id(d) in passers_by for d in candidates)
 
             if len(candidates) == 1:
                 # Single candidate in seat -> OCCUPIED
@@ -454,6 +478,27 @@ class SeatManager:
         if not (x1 <= x <= x2 and y1 <= y <= y2):
             return None  # keypoints that do not belong to this box
         return (x, y, float(np.hypot(left[0] - right[0], left[1] - right[1])))
+
+    @classmethod
+    def _shoulders_inside(
+        cls,
+        seat: SeatDefinition,
+        det: Detection,
+        *,
+        frame_w: Optional[int] = None,
+        frame_h: Optional[int] = None,
+    ) -> bool:
+        """True when the shoulder midpoint lies inside the seat ROI.
+
+        Without both shoulders there is no evidence against the person, so they
+        count as inside.
+        """
+        shoulders = cls._shoulders(det)
+        if shoulders is None:
+            return True
+        return cls._point_match_score(
+            seat, (shoulders[0], shoulders[1]), frame_w=frame_w, frame_h=frame_h
+        ) is not None
 
     @classmethod
     def _anchor(cls, det: Detection) -> Tuple[float, float]:

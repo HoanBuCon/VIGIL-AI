@@ -16,6 +16,7 @@ Implements Scope 09 (FR-RISK-001 to FR-RISK-009) and Scope 10 of SRS v2.0:
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import math
 import time
@@ -436,6 +437,12 @@ class SeatRiskTracker:
                         "occurrence_count": 1,
                     },
                 )
+                if (
+                    profile.peak_pattern is not None
+                    and profile.peak_pattern.pattern_type in (PatternType.HEADS_TOGETHER.value, PatternType.SUSTAINED_NEIGHBOR_ATTENTION.value, PatternType.REPEATED_NEIGHBOR_GLANCE.value)
+                    and profile.peak_pattern.target_neighbor_id
+                ):
+                    event_to_emit.metadata["partner_seat_id"] = profile.peak_pattern.target_neighbor_id
                 profile.active_event = event_to_emit
 
                 # Enter Cooldown
@@ -449,6 +456,65 @@ class SeatRiskTracker:
             profile.state_enter_timestamp_ms = timestamp_ms
 
         return event_to_emit
+
+    def mirror_pair_incident(
+        self,
+        event: ClassroomEvent,
+        partner_seat_id: str,
+        timestamp_ms: float,
+        detection: Optional[Detection] = None,
+    ) -> Optional[ClassroomEvent]:
+        """Give the second desk mate of a pair incident the same incident.
+
+        Two students bringing their heads together is one behaviour of both, but
+        each seat accumulates its own score, so the partner can stay just under
+        the review threshold for it.  The reviewer should find the partner's
+        seat flagged as well, over the same stretch of video.  Returns None when
+        the partner already has this incident running.
+        """
+        partner = self.get_or_create_profile(partner_seat_id, camera_id=event.camera_id)
+        active = partner.active_incident
+        if (
+            active is not None
+            and active.get("behavior") == event.behavior
+            and (timestamp_ms - active.get("last_seen_timestamp_ms", 0.0)) <= self.incident_merge_window_ms
+        ):
+            return None
+
+        incident_id = str(uuid.uuid4())
+        metadata = dict(event.metadata)
+        metadata.update({"incident_id": incident_id, "partner_seat_id": event.seat_id, "mirrored_from": event.event_id})
+        behavior_start_ms = float(metadata.get("behavior_start_ms", timestamp_ms))
+        if partner.total_event_count > 0:
+            behavior_start_ms = max(behavior_start_ms, partner.last_event_timestamp_ms)
+            metadata["behavior_start_ms"] = round(behavior_start_ms, 1)
+        mirrored = dataclasses.replace(
+            event,
+            event_id=incident_id,
+            seat_id=partner_seat_id,
+            bbox=detection.bbox if detection is not None else event.bbox,
+            metadata=metadata,
+        )
+        partner.active_incident = {
+            "incident_id": incident_id,
+            "seat_id": partner_seat_id,
+            "behavior": event.behavior,
+            "start_timestamp_ms": timestamp_ms,
+            "last_seen_timestamp_ms": timestamp_ms,
+            "occurrence_count": 1,
+            "peak_risk_score": partner.risk_score,
+            "component_episode_ids": [],
+            "supporting_pattern_ids": [],
+        }
+        partner.active_event = mirrored
+        partner.total_incidents_count += 1
+        partner.total_event_count += 1
+        partner.last_event_timestamp_ms = timestamp_ms
+        partner.current_state = RiskState.COOLDOWN.value
+        partner.cooldown_enter_timestamp_ms = timestamp_ms
+        partner.risk_score = self.post_event_reset_score
+        self._reset_incident_window(partner)
+        return mirrored
 
     def _reset_incident_window(self, profile: SeatRiskProfile) -> None:
         """Start a fresh window so the next incident has its own label and evidence."""
