@@ -253,6 +253,9 @@ class _FakeScorer:
     def __init__(self, scores):
         self.scores, self.i = scores, 0
 
+    def reset(self, seat=None):
+        self.i = 0
+
     def update(self, frame):
         s = self.scores[min(self.i, len(self.scores) - 1)]
         self.i += 1
@@ -304,3 +307,56 @@ def test_pipeline_without_checkpoint_is_a_no_op(tmp_path):
     pipe2 = SRSv2Pipeline.__new__(SRSv2Pipeline)
     pipe2.pair_config, pipe2.pair_monitor, pipe2._pair_resolved = {"enabled": False}, None, False
     assert pipe2._pair_patterns(np.zeros((10, 10, 3), np.uint8), 0.0, []) == []
+
+
+def _kp(x: float) -> np.ndarray:
+    return np.concatenate([np.full((17, 1), x, np.float32), np.zeros((17, 1), np.float32), np.full((17, 1), 0.9, np.float32)], axis=1)
+
+
+def test_monitor_regularises_dropped_frames_to_a_ten_hertz_grid():
+    """A LIVE run skips frames (gaps of 33 ms - 1 s): the scorer still sees 10 frames per second of video."""
+    rng = np.random.default_rng(0)
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer([0.0]), sustain_windows=3)
+    t, seen = 0.0, []
+    while t < 20000:
+        m.update({"A": _kp(t / 100.0), "B": None}, t)
+        t += float(rng.choice([33.3, 66.7, 100.0, 300.0, 1000.0]))
+    assert abs(m.scorer.i - 200) <= 12  # 20 s at 10 Hz (the last gap may end the video short)
+
+
+def test_monitor_interpolates_between_analysed_frames_and_restarts_after_a_long_gap():
+    seen = []
+
+    class Spy(_FakeScorer):
+        def update(self, frame):
+            seen.append(None if frame.get("A") is None else float(frame["A"][0, 0]))
+            return super().update(frame)
+
+        def reset(self, seat=None):
+            seen.append("reset")
+
+    m = PairLeanMonitor([("A", "B")], scorer=Spy([0.0]), sustain_windows=3)
+    m.update({"A": _kp(0.0)}, 0.0)
+    m.update({"A": _kp(10.0)}, 500.0)  # one skipped half second
+    assert seen[:6] == [0.0, 2.0, 4.0, 6.0, 8.0, 10.0]  # linear, on the 100 ms grid
+    m.update({"A": _kp(10.0)}, 9000.0)  # the camera was away
+    assert seen[-2:] == ["reset", 10.0]
+    assert m.update({"A": _kp(10.0)}, 9000.0) == []  # a repeated timestamp is ignored
+
+
+def test_monitor_sustained_lean_survives_irregular_frames():
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer([0.95] * 400), sustain_windows=6)
+    rng = np.random.default_rng(1)
+    t, got = 0.0, []
+    while t < 12000:
+        got += m.update({"A": _kp(0.0)}, t)
+        t += float(rng.choice([33.3, 100.0, 400.0, 1000.0]))
+    assert got and got[0].end_timestamp_ms == pytest.approx(500.0)  # 6 grid windows (the fake scorer scores every tick) after the start, whatever frames came
+
+
+def test_monitor_waits_through_short_gaps_without_scores_but_not_long_ones():
+    gap = [None] * 20  # 2 s without a window
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer([0.95] * 3 + gap + [0.95] * 3), sustain_windows=6, missing_tolerance_ms=5000.0)
+    assert any(p for _, p in _run(m, 26))  # 3 + 3 windows, the gap does not reset the run
+    m = PairLeanMonitor([("A", "B")], scorer=_FakeScorer([0.95] * 3 + [None] * 80 + [0.95] * 3), sustain_windows=6, missing_tolerance_ms=5000.0)
+    assert not any(p for _, p in _run(m, 86))  # 8 s without a window: start over
