@@ -91,8 +91,8 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 
 ### Phase 3: VIGIL One
 - [x] T11. Tạo `exam_monitor/ui/widgets.py` cho widget Tk dùng chung giữa `app.py` và `candidate_app.py`.
-- [ ] T12. Tách `exam_monitor/app.py` theo từng trang hoặc panel. `ExamMonitorApp` giữ nguyên.
-- [ ] T13. Tách `GazeAnalyzer` thành các bộ phân tích con (mặt/mắt, đầu, miệng/nói, vật thể) với API giữ nguyên. Golden T2 phải khớp.
+- [x] T12. Tách `exam_monitor/app.py` theo từng trang hoặc panel. `ExamMonitorApp` giữ nguyên.
+- [x] T13. Tách `GazeAnalyzer` thành các bộ phân tích con (mặt/mắt, đầu, miệng/nói, vật thể) với API giữ nguyên. Golden T2 phải khớp.
 - [ ] T14. Làm rõ ranh giới `storage/one_*`: phân tích, live, video, service. Chỉ di chuyển code, không đổi luồng xử lý.
 - **Checkpoint 3:** chạy `vigil.py --sim` từ đầu tới cuối: thí sinh vào thi, Hub phân tích, giám thị xem.
 

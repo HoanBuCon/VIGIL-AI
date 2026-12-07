@@ -1738,6 +1738,14 @@
   ],
   "exam_monitor": [
    "exam_monitor",
+   "exam_monitor.analysis",
+   "exam_monitor.analysis.eye_gaze",
+   "exam_monitor.analysis.face",
+   "exam_monitor.analysis.fallback",
+   "exam_monitor.analysis.head_pose",
+   "exam_monitor.analysis.mouth",
+   "exam_monitor.analysis.objects",
+   "exam_monitor.analysis.status",
    "exam_monitor.app",
    "exam_monitor.audio",
    "exam_monitor.candidate_app",
@@ -1747,11 +1755,18 @@
    "exam_monitor.hub_client",
    "exam_monitor.live_stream",
    "exam_monitor.models",
+   "exam_monitor.overlay",
    "exam_monitor.paths",
    "exam_monitor.session_recorder",
    "exam_monitor.sources",
    "exam_monitor.theme",
    "exam_monitor.ui",
+   "exam_monitor.ui.common",
+   "exam_monitor.ui.hub",
+   "exam_monitor.ui.pages",
+   "exam_monitor.ui.review",
+   "exam_monitor.ui.session",
+   "exam_monitor.ui.shell",
    "exam_monitor.ui.widgets"
   ]
  }
