@@ -93,11 +93,11 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 - [x] T11. Tạo `exam_monitor/ui/widgets.py` cho widget Tk dùng chung giữa `app.py` và `candidate_app.py`.
 - [x] T12. Tách `exam_monitor/app.py` theo từng trang hoặc panel. `ExamMonitorApp` giữ nguyên.
 - [x] T13. Tách `GazeAnalyzer` thành các bộ phân tích con (mặt/mắt, đầu, miệng/nói, vật thể) với API giữ nguyên. Golden T2 phải khớp.
-- [ ] T14. Làm rõ ranh giới `storage/one_*`: phân tích, live, video, service. Chỉ di chuyển code, không đổi luồng xử lý.
+- [x] T14. Làm rõ ranh giới `storage/one_*`: phân tích, live, video, service. Chỉ di chuyển code, không đổi luồng xử lý.
 - **Checkpoint 3:** chạy `vigil.py --sim` từ đầu tới cuối: thí sinh vào thi, Hub phân tích, giám thị xem.
 
 ### Phase 4: Khối dùng chung (storage / api)
-- [ ] T15. Chuyển `storage/repositories.py` thành package, mỗi nhóm repository một file, có re-export.
+- [x] T15. Chuyển `storage/repositories.py` thành package, mỗi nhóm repository một file, có re-export.
 - [ ] T16. Làm mỏng `api/routes/data_workbench.py`: logic chuyển xuống `storage/data_workbench_service.py`.
 - [ ] T17. *(chờ Q3)* Dọn lối vào ở gốc repo (`eyes.py`), dọn `requirements.txt`, chuyển báo cáo cũ vào `docs/archive/`.
 - **Checkpoint 4.**
