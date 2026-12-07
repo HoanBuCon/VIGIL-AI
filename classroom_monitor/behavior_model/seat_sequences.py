@@ -128,7 +128,7 @@ def load_room_seats(db_path: Path, room_code: str, video_path: Path) -> List[Dic
 
 def build_pipeline(config: Any, detector: Any = None, head_provider: Any = None) -> Tuple[Any, Any]:
     """The production pipeline of ``config`` (its ``seats_preset`` or the DB seats) and its seating."""
-    from classroom_monitor.config import resolve_runtime_config
+    from classroom_monitor.runtime_config import resolve_runtime_config
     from classroom_monitor.demo.seating import build_scene_seating
     from classroom_monitor.pipeline import SRSv2Pipeline
     from classroom_monitor.seat_manager import SeatManager

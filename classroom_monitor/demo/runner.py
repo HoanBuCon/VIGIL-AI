@@ -33,7 +33,8 @@ import torch
 
 from classroom_monitor.async_evidence_writer import AsyncEvidenceWriter, compute_file_sha256
 from classroom_monitor.behavior_pattern_engine import BehaviorPattern, BehaviorPatternEngine, PatternType
-from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG, resolve_runtime_config
+from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG
+from classroom_monitor.runtime_config import resolve_runtime_config
 from classroom_monitor.demo.config import (
     DEMO_PRESETS,
     DemoVideoConfig,

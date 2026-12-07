@@ -1726,6 +1726,7 @@
    "classroom_monitor.residency",
    "classroom_monitor.room_context",
    "classroom_monitor.rtsp_reader",
+   "classroom_monitor.runtime_config",
    "classroom_monitor.scene_context",
    "classroom_monitor.score_accumulator",
    "classroom_monitor.seat_manager",
