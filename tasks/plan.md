@@ -95,6 +95,7 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 - [x] T13. Tách `GazeAnalyzer` thành các bộ phân tích con (mặt/mắt, đầu, miệng/nói, vật thể) với API giữ nguyên. Golden T2 phải khớp.
 - [x] T14. Làm rõ ranh giới `storage/one_*`: phân tích, live, video, service. Chỉ di chuyển code, không đổi luồng xử lý.
 - **Checkpoint 3:** chạy `vigil.py --sim` từ đầu tới cuối: thí sinh vào thi, Hub phân tích, giám thị xem.
+  - Đạt (2026-12-08), trên bản copy `vigil_demo.db` và thư mục bằng chứng tạm: thí sinh giả lập (`scripts/one_fake_client.py --join DTC --video .qa/left_turn_case.avi`) vào thi, gửi 120 khung; Hub phân tích SERVER, phiên COMPLETED, 2 sự kiện ONE_HEAD_TURN kèm clip + ảnh, video phiên được ghép. App thí sinh (`vigil.py --one-only --sim`) khởi động 15 s không lỗi. Chưa bấm tay qua giao diện giám thị.
 
 ### Phase 4: Khối dùng chung (storage / api)
 - [x] T15. Chuyển `storage/repositories.py` thành package, mỗi nhóm repository một file, có re-export.
