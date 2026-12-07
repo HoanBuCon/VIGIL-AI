@@ -78,9 +78,9 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 
 ### Phase 1: Dọn code cũ của Classroom (an toàn, không ai gọi)
 - [x] T4. Tách `config.py`: phần runtime đang dùng sang `runtime_config.py`, `ClassroomConfig` cũ ở lại và được re-export.
-- [ ] T5. Gọn `classroom_monitor/__init__.py`: chỉ export API đang dùng. Lối vào cũ phải import thẳng module.
+- [x] T5. Gọn `classroom_monitor/__init__.py`: chỉ export API đang dùng. Lối vào cũ phải import thẳng module.
 - [ ] T6. Gom các module thử nghiệm (`worker_node`, `rtsp_reader`, `behavior_signals`) vào `classroom_monitor/experimental/`, có shim.
-- [ ] T7. *(chờ Q1)* Xóa pipeline cũ: `inference` router, `video_processor`, `event_engine`, `behavior_tracker`, `score_accumulator`, `live_event`, `room_context`, `ClassroomDetector`, `__main__`, cùng test của chúng.
+- [x] T7. *(chờ Q1)* Xóa pipeline cũ: `inference` router, `video_processor`, `event_engine`, `behavior_tracker`, `score_accumulator`, `live_event`, `room_context`, `ClassroomDetector`, `__main__`, cùng test của chúng.
 - **Checkpoint 1.**
 
 ### Phase 2: Lõi Classroom

@@ -2,7 +2,7 @@
 
 Implements SRS v1.0 specifications:
 - REST API Routers under /api/v1 (and /api for backwards compatibility)
-- Routes: sites, rooms, cameras, seats, sessions, events, workers, statistics, inference
+- Routes: sites, rooms, cameras, seats, sessions, events, workers, statistics
 - Health and readiness endpoints
 - WebSocket endpoints for live event streaming
 """
@@ -36,7 +36,6 @@ from api.routes import (
     data_workbench,
     demo,
     events,
-    inference,
     one,
     proctor,
     rooms,
@@ -285,7 +284,6 @@ for prefix in ["/api/v1", "/api"]:
     app.include_router(events.router, prefix=prefix)
     app.include_router(workers.router, prefix=prefix)
     app.include_router(statistics.router, prefix=prefix)
-    app.include_router(inference.router, prefix=prefix)
     app.include_router(proctor.router, prefix=prefix)
     app.include_router(data_workbench.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)

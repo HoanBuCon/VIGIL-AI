@@ -1,15 +1,11 @@
 """VIGIL AI — Classroom Cheating Detection & Surveillance Package.
 
-Enterprise AI Proctoring Co-pilot with Kalman Multi-Object Tracking,
-Time-based Millisecond Score Accumulation, Silent Background Tracking,
-Crowd Context Intelligence, and 10-Second Evidence Video Buffering.
+Pose-based proctoring models, Kalman multi-object tracking, spatial matching
+and evidence video buffering. Import runtime modules directly (detector,
+pipeline, demo, ...).
 """
 
-from classroom_monitor.behavior_tracker import PersonBehaviorTracker, StudentState
 from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG
-from classroom_monitor.detector import ClassroomDetector
-from classroom_monitor.event_engine import EventEngine
-from classroom_monitor.live_event import LiveEvent
 from classroom_monitor.models import (
     ClassroomDetection,
     ClassroomEvent,
@@ -22,17 +18,12 @@ from classroom_monitor.models import (
     TrackState,
     TrackedDetection,
 )
-from classroom_monitor.score_accumulator import ScoreAccumulator
 from classroom_monitor.spatial_matcher import KalmanBoxTracker, SpatialMatcher, compute_bbox_iou
 from classroom_monitor.video_buffer import EvidenceVideoBuffer, VideoClipJob
-from classroom_monitor.video_processor import VideoProcessor
 
 __all__ = [
     "ClassroomConfig",
     "DEFAULT_CONFIG",
-    "ClassroomDetector",
-    "EventEngine",
-    "VideoProcessor",
     "Detection",
     "ClassroomDetection",
     "TrackedDetection",
@@ -41,10 +32,6 @@ __all__ = [
     "SeverityLevel",
     "EventStatus",
     "TrackState",
-    "StudentState",
-    "PersonBehaviorTracker",
-    "LiveEvent",
-    "ScoreAccumulator",
     "SpatialMatcher",
     "KalmanBoxTracker",
     "EvidenceVideoBuffer",

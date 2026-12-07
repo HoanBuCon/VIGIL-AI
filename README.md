@@ -79,7 +79,7 @@ vendored; after adding Tailwind classes, rebuild the stylesheet with the command
 
 Competition LIVE defaults to fail-closed. If YOLO-Pose cannot load, the run enters `ERROR`; it never silently substitutes synthetic people. Synthetic perception is available only with explicit `--allow-mock`/`allow_mock=true`, and the UI, API and manifest identify it as `MOCK` with a simulation watermark. Recorded replay is reported as `DEGRADED`/recorded, not live inference.
 
-The legacy `/api/v1/inference` route is disabled with HTTP 410 by default. `/api/v1/demo` is the canonical Classroom API.
+`/api/v1/demo` is the canonical Classroom API (the legacy `/api/v1/inference` route and VideoProcessor pipeline have been removed).
 
 ## Evidence and review semantics
 

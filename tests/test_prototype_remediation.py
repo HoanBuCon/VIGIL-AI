@@ -572,14 +572,6 @@ def test_replay_crosses_incident_evidence_hash_and_human_review(tmp_path: Path, 
         db.close()
 
 
-def test_competition_profile_disables_legacy_inference(monkeypatch):
-    monkeypatch.delenv("VIGIL_ENABLE_LEGACY_INFERENCE", raising=False)
-    with TestClient(app) as client:
-        response = client.get("/api/v1/inference/status/legacy-session")
-    assert response.status_code == 410
-    assert "canonical" in response.json()["detail"].lower()
-
-
 def test_reference_upload_rejects_unsafe_or_unsupported_file(monkeypatch, tmp_path: Path):
     import api.routes.cameras as cameras_module
 

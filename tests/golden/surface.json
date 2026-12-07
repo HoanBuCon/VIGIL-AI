@@ -242,10 +242,6 @@
   ],
   [
    "GET",
-   "/api/inference/status/{session_id}"
-  ],
-  [
-   "GET",
    "/api/one/analysis/status"
   ],
   [
@@ -595,10 +591,6 @@
   [
    "GET",
    "/api/v1/health"
-  ],
-  [
-   "GET",
-   "/api/v1/inference/status/{session_id}"
   ],
   [
    "GET",
@@ -1082,14 +1074,6 @@
   ],
   [
    "POST",
-   "/api/inference/start"
-  ],
-  [
-   "POST",
-   "/api/inference/upload"
-  ],
-  [
-   "POST",
    "/api/one/client/check"
   ],
   [
@@ -1346,14 +1330,6 @@
   ],
   [
    "POST",
-   "/api/v1/inference/start"
-  ],
-  [
-   "POST",
-   "/api/v1/inference/upload"
-  ],
-  [
-   "POST",
    "/api/v1/one/client/check"
   ],
   [
@@ -1585,27 +1561,20 @@
   "classroom_monitor": [
    "ClassroomConfig",
    "ClassroomDetection",
-   "ClassroomDetector",
    "ClassroomEvent",
    "ContextSignal",
    "DEFAULT_CONFIG",
    "Detection",
-   "EventEngine",
    "EventStatus",
    "EvidenceVideoBuffer",
    "FrameObservation",
    "KalmanBoxTracker",
-   "LiveEvent",
-   "PersonBehaviorTracker",
    "RoomRiskSummary",
-   "ScoreAccumulator",
    "SeverityLevel",
    "SpatialMatcher",
-   "StudentState",
    "TrackState",
    "TrackedDetection",
    "VideoClipJob",
-   "VideoProcessor",
    "compute_bbox_iou"
   ],
   "storage": [
@@ -1675,7 +1644,6 @@
  "modules": {
   "classroom_monitor": [
    "classroom_monitor",
-   "classroom_monitor.__main__",
    "classroom_monitor.async_evidence_writer",
    "classroom_monitor.behavior_model",
    "classroom_monitor.behavior_model.dataset",
@@ -1697,7 +1665,6 @@
    "classroom_monitor.behavior_model.view_fit",
    "classroom_monitor.behavior_pattern_engine",
    "classroom_monitor.behavior_signals",
-   "classroom_monitor.behavior_tracker",
    "classroom_monitor.camera_source",
    "classroom_monitor.config",
    "classroom_monitor.contracts",
@@ -1714,28 +1681,23 @@
    "classroom_monitor.detector",
    "classroom_monitor.evaluation",
    "classroom_monitor.evaluation.temporal_matcher",
-   "classroom_monitor.event_engine",
    "classroom_monitor.evidence_playback",
    "classroom_monitor.head_pose_provider",
-   "classroom_monitor.live_event",
    "classroom_monitor.models",
    "classroom_monitor.observation_extractor",
    "classroom_monitor.pair_proximity",
    "classroom_monitor.pipeline",
    "classroom_monitor.pipeline.srs_v2_pipeline",
    "classroom_monitor.residency",
-   "classroom_monitor.room_context",
    "classroom_monitor.rtsp_reader",
    "classroom_monitor.runtime_config",
    "classroom_monitor.scene_context",
-   "classroom_monitor.score_accumulator",
    "classroom_monitor.seat_manager",
    "classroom_monitor.seat_risk_tracker",
    "classroom_monitor.spatial_matcher",
    "classroom_monitor.temporal_episode_engine",
    "classroom_monitor.video_buffer",
    "classroom_monitor.video_io",
-   "classroom_monitor.video_processor",
    "classroom_monitor.worker_node"
   ],
   "storage": [
