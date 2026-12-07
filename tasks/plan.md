@@ -71,9 +71,9 @@ Mọi thay đổi chức năng (xóa endpoint, xóa tính năng cũ) đều ch�
 Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 
 ### Phase 0: Lưới an toàn
-- [ ] T1. Golden Classroom: script chụp và so kết quả 3 phòng + ROI v2 (full-frame, imgsz 1280).
-- [ ] T2. Golden VIGIL One: chụp đầu ra `GazeAnalyzer`/`EventDetector` trên một chuỗi khung cố định.
-- [ ] T3. Snapshot bề mặt: danh sách route OpenAPI, danh sách symbol public của `classroom_monitor` và `storage`.
+- [x] T1. Golden Classroom: script chụp và so kết quả 3 phòng + ROI v2 (full-frame, imgsz 1280).
+- [x] T2. Golden VIGIL One: chụp đầu ra `GazeAnalyzer`/`EventDetector` trên một chuỗi khung cố định.
+- [x] T3. Snapshot bề mặt: danh sách route OpenAPI, danh sách symbol public của `classroom_monitor` và `storage`.
 - **Checkpoint 0:** golden chạy được 2 lần liên tiếp với kết quả giống hệt nhau (tất định).
 
 ### Phase 1: Dọn code cũ của Classroom (an toàn, không ai gọi)

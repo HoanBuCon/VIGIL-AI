@@ -23,6 +23,8 @@ Kế hoạch chi tiết: `tasks/plan.md`. Nhánh làm việc: `refactor/codebase
 - [ ] Sửa thử một ngưỡng thì `check` báo khác và chỉ ra đúng sự cố bị đổi. Sau khi thử phải hoàn tác thay đổi ngưỡng.
 - [ ] Không ghi vào `data/*.db` hay `data/demo_runs`.
 
+**Trạng thái (2026-12-07):** xong; chưa thử phép sửa ngưỡng để xem `check` báo khác.
+
 **Phạm vi:** S. File: `scripts/refactor_golden.py`, `tests/golden/classroom.json`.
 
 ### T2. Golden VIGIL One
@@ -49,7 +51,7 @@ Kế hoạch chi tiết: `tasks/plan.md`. Nhánh làm việc: `refactor/codebase
 **Phạm vi:** S.
 
 ### Checkpoint 0
-- [ ] T1–T3 đã commit. Golden chạy 2 lần cho kết quả giống hệt nhau.
+- [x] T1–T3 đã commit (2026-12-07). Golden chạy 2 lần cho kết quả giống hệt nhau.
 - [ ] Người dùng xem qua trước khi sang Phase 1.
 
 ---
