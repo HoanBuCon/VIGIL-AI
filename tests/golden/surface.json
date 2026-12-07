@@ -1750,7 +1750,9 @@
    "exam_monitor.paths",
    "exam_monitor.session_recorder",
    "exam_monitor.sources",
-   "exam_monitor.theme"
+   "exam_monitor.theme",
+   "exam_monitor.ui",
+   "exam_monitor.ui.widgets"
   ]
  }
 }

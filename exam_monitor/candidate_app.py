@@ -44,6 +44,7 @@ from .hub_client import OFFLINE, SYNCED, UNPAIRED, HubClient, HubError
 from .models import AnalysisResult, EventType, MonitoringEvent, SessionInfo, Severity
 from .sources import CameraSource, DemoSource
 from .theme import COLORS, FONTS, brand_font, set_theme
+from .ui.widgets import Button
 
 APP_TITLE = "VIGIL One — Thi trực tuyến"
 LOGO_PATH = resource("assets", "V.png")
@@ -99,16 +100,6 @@ def _with_offset(value: Optional[str]) -> Optional[str]:
     except ValueError:
         return value
     return (parsed if parsed.tzinfo else parsed.astimezone()).isoformat(timespec="milliseconds")
-
-
-class Button(tk.Button):
-    def __init__(self, master, text, command=None, primary=True, **kw):
-        super().__init__(master, text=text, command=command, relief="flat", bd=0, cursor="hand2",
-                         bg=COLORS["primary"] if primary else COLORS["surface_alt"],
-                         fg=COLORS["primary_text"] if primary else COLORS["text"],
-                         activebackground=COLORS["primary_hover"] if primary else COLORS["surface_hover"],
-                         activeforeground=COLORS["primary_text"] if primary else COLORS["text"],
-                         font=FONTS["body_medium"], padx=18, pady=9, **kw)
 
 
 class CandidateApp(tk.Tk):

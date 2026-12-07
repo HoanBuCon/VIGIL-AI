@@ -22,7 +22,7 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     # imported lazily inside functions, so PyInstaller cannot see them
-    hiddenimports=["sounddevice", "webrtcvad", "exam_monitor.candidate_app", "exam_monitor.app"],
+    hiddenimports=["sounddevice", "webrtcvad", "exam_monitor.candidate_app", "exam_monitor.app", "exam_monitor.ui", "exam_monitor.ui.widgets"],
     hookspath=[str(ROOT / "packaging" / "hooks")],
     excludes=[
         # server-side and training stacks: never needed by the desktop app

@@ -90,7 +90,7 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 - **Checkpoint 2:** đạt (2026-12-08). Live thật trên `/demo`: phòng 01 và 02 (chạy cùng lúc) 0 cảnh báo; phòng 03: 10 đúng / 0 sai / sót 1 (2 ca vào đoạn UNSURE); ROI v2: 12 đúng / 0 sai / 0 sót.
 
 ### Phase 3: VIGIL One
-- [ ] T11. Tạo `exam_monitor/ui/widgets.py` cho widget Tk dùng chung giữa `app.py` và `candidate_app.py`.
+- [x] T11. Tạo `exam_monitor/ui/widgets.py` cho widget Tk dùng chung giữa `app.py` và `candidate_app.py`.
 - [ ] T12. Tách `exam_monitor/app.py` theo từng trang hoặc panel. `ExamMonitorApp` giữ nguyên.
 - [ ] T13. Tách `GazeAnalyzer` thành các bộ phân tích con (mặt/mắt, đầu, miệng/nói, vật thể) với API giữ nguyên. Golden T2 phải khớp.
 - [ ] T14. Làm rõ ranh giới `storage/one_*`: phân tích, live, video, service. Chỉ di chuyển code, không đổi luồng xử lý.
