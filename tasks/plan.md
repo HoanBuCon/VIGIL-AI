@@ -118,9 +118,9 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 | Xóa nhầm thứ người dùng còn cần | Cao | Mọi thao tác xóa đều có câu hỏi mở. Có nhánh backup và một commit cho mỗi task để `git revert`. |
 | Không có CI | Thấp | Chạy pytest và golden bằng tay ở mỗi task. Không thêm lại CI (yêu cầu của người dùng). |
 
-## Câu hỏi mở (cần người dùng quyết)
+## Câu hỏi mở — đã quyết (2026-12-07)
 
-- **Q1.** Xóa hẳn pipeline cũ của Classroom (`/api/v1/inference/*` và `python -m classroom_monitor`)? Dashboard hiện không gọi tới chúng. Đề xuất: **xóa**.
-- **Q2.** Giữ desktop VIGIL One cũ (`vigil.py --legacy`, `exam_monitor/app.py`)? Đề xuất: **giữ** và chỉ tách nhỏ, vì nó dùng để so sánh.
-- **Q3.** Xóa `eyes.py` (chương trình ASCII donut), chuyển `classroom_training/` (huấn luyện 5 lớp gian lận ngữ nghĩa cũ) và các báo cáo cũ trong `docs/` vào thư mục archive? Đề xuất: **chuyển vào archive**, không xóa.
-- **Q4.** Phạm vi có gồm cả JavaScript của dashboard không (`data_workbench.js` 2.178 dòng, `demo.js`, `calibration.js`)? Đề xuất: **chưa làm** trong đợt này.
+- **Q1.** Xóa hẳn pipeline cũ của Classroom (`/api/v1/inference/*` và `python -m classroom_monitor`)? Dashboard hiện không gọi tới chúng. Đề xuất: **xóa**. → **Quyết: xóa hẳn.**
+- **Q2.** Giữ desktop VIGIL One cũ (`vigil.py --legacy`, `exam_monitor/app.py`)? Đề xuất: **giữ** và chỉ tách nhỏ, vì nó dùng để so sánh. → **Quyết: giữ và tách nhỏ.**
+- **Q3.** Xóa `eyes.py` (chương trình ASCII donut), chuyển `classroom_training/` (huấn luyện 5 lớp gian lận ngữ nghĩa cũ) và các báo cáo cũ trong `docs/` vào thư mục archive? Đề xuất: **chuyển vào archive**, không xóa. → **Quyết: chuyển vào archive.**
+- **Q4.** Phạm vi có gồm cả JavaScript của dashboard không (`data_workbench.js` 2.178 dòng, `demo.js`, `calibration.js`)? Đề xuất: **chưa làm** trong đợt này. → **Quyết: để đợt sau.**
