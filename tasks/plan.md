@@ -81,13 +81,13 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 - [x] T5. Gọn `classroom_monitor/__init__.py`: chỉ export API đang dùng. Lối vào cũ phải import thẳng module.
 - [x] T6. Gom các module thử nghiệm (`worker_node`, `rtsp_reader`, `behavior_signals`) vào `classroom_monitor/experimental/`, có shim.
 - [x] T7. *(chờ Q1)* Xóa pipeline cũ: `inference` router, `video_processor`, `event_engine`, `behavior_tracker`, `score_accumulator`, `live_event`, `room_context`, `ClassroomDetector`, `__main__`, cùng test của chúng.
-- **Checkpoint 1.**
+- **Checkpoint 1:** đạt (2026-12-08). Hub khởi động, `/inference` trả 404, Live phòng 01: 0 cảnh báo, không lỗi.
 
 ### Phase 2: Lõi Classroom
 - [x] T8. Rút vòng xử lý một khung (pipeline → evidence → sự cố → sự kiện) thành một hàm dùng chung cho `runner` và `runtime`.
 - [x] T9. Tách `demo/runtime.py`: worker Live, worker Replay, trạng thái/sự kiện thành các module riêng. `DemoRuntime` giữ nguyên làm lớp mặt tiền.
 - [x] T10. Tách `head_pose_provider.py` (724 dòng): phần provider tách khỏi phần cắt ảnh đầu.
-- **Checkpoint 2:** thêm Live thật trên `/demo` cho cả 3 phòng.
+- **Checkpoint 2:** đạt (2026-12-08). Live thật trên `/demo`: phòng 01 và 02 (chạy cùng lúc) 0 cảnh báo; phòng 03: 10 đúng / 0 sai / sót 1 (2 ca vào đoạn UNSURE); ROI v2: 12 đúng / 0 sai / 0 sót.
 
 ### Phase 3: VIGIL One
 - [ ] T11. Tạo `exam_monitor/ui/widgets.py` cho widget Tk dùng chung giữa `app.py` và `candidate_app.py`.
@@ -116,6 +116,7 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 | Đường dẫn import trong `.spec`, `.bat`, script hoặc test bị hỏng | Trung bình | Dùng shim. Chạy `git grep` trên cả `*.bat`, `*.ps1`, `*.spec` trước khi di chuyển. |
 | VIGIL One khó test tự động (Tkinter, webcam) | Trung bình | Golden T2 ở tầng engine. Smoke test bằng `--sim` thủ công ở checkpoint. |
 | Xóa nhầm thứ người dùng còn cần | Cao | Mọi thao tác xóa đều có câu hỏi mở. Có nhánh backup và một commit cho mỗi task để `git revert`. |
+| Lỗi CUDA "misaligned address" khi chạy Live 2 phòng song song: gặp 1 lần lúc phòng thứ hai bấm Start trong khi phòng đầu còn khởi động; thử lại cả bản trước refactor lẫn bản refactor đều không tái hiện | Trung bình | Không do refactor gây ra (lúc có lúc không, nghi do các luồng dùng chung model YOLO trên GPU). Xử lý riêng ngoài đợt refactor: khóa suy luận hoặc mỗi phòng một model. |
 | Không có CI | Thấp | Chạy pytest và golden bằng tay ở mỗi task. Không thêm lại CI (yêu cầu của người dùng). |
 
 ## Câu hỏi mở — đã quyết (2026-12-07)
