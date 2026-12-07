@@ -21,7 +21,7 @@ import pytest
 
 from classroom_monitor.async_evidence_writer import AsyncEvidenceWriter, compute_file_sha256
 from classroom_monitor.behavior_pattern_engine import BehaviorPattern, PatternType
-from classroom_monitor.behavior_signals import (
+from classroom_monitor.experimental.behavior_signals import (
     BehaviorSignal,
     BehaviorSignalExtractor,
     SignalType,
@@ -31,11 +31,11 @@ from classroom_monitor.behavior_signals import (
 )
 from classroom_monitor.config import ClassroomConfig
 from classroom_monitor.models import ClassroomEvent, Detection
-from classroom_monitor.rtsp_reader import RTSPStreamReader, VideoFrame
+from classroom_monitor.experimental.rtsp_reader import RTSPStreamReader, VideoFrame
 from classroom_monitor.seat_manager import SeatDefinition, SeatManager, SeatROI, SeatState
 from classroom_monitor.seat_risk_tracker import RiskState, SeatRiskTracker
 from classroom_monitor.temporal_episode_engine import EpisodeState, EpisodeType, TemporalEpisode
-from classroom_monitor.worker_node import WorkerNodeRunner
+from classroom_monitor.experimental.worker_node import WorkerNodeRunner
 
 
 # ==============================================================================

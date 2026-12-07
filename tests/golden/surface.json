@@ -1664,7 +1664,6 @@
    "classroom_monitor.behavior_model.view",
    "classroom_monitor.behavior_model.view_fit",
    "classroom_monitor.behavior_pattern_engine",
-   "classroom_monitor.behavior_signals",
    "classroom_monitor.camera_source",
    "classroom_monitor.config",
    "classroom_monitor.contracts",
@@ -1682,6 +1681,10 @@
    "classroom_monitor.evaluation",
    "classroom_monitor.evaluation.temporal_matcher",
    "classroom_monitor.evidence_playback",
+   "classroom_monitor.experimental",
+   "classroom_monitor.experimental.behavior_signals",
+   "classroom_monitor.experimental.rtsp_reader",
+   "classroom_monitor.experimental.worker_node",
    "classroom_monitor.head_pose_provider",
    "classroom_monitor.models",
    "classroom_monitor.observation_extractor",
@@ -1689,7 +1692,6 @@
    "classroom_monitor.pipeline",
    "classroom_monitor.pipeline.srs_v2_pipeline",
    "classroom_monitor.residency",
-   "classroom_monitor.rtsp_reader",
    "classroom_monitor.runtime_config",
    "classroom_monitor.scene_context",
    "classroom_monitor.seat_manager",
@@ -1697,8 +1699,7 @@
    "classroom_monitor.spatial_matcher",
    "classroom_monitor.temporal_episode_engine",
    "classroom_monitor.video_buffer",
-   "classroom_monitor.video_io",
-   "classroom_monitor.worker_node"
+   "classroom_monitor.video_io"
   ],
   "storage": [
    "storage",

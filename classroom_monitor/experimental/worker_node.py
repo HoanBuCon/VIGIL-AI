@@ -22,11 +22,11 @@ import cv2
 import numpy as np
 
 from classroom_monitor.async_evidence_writer import AsyncEvidenceWriter
-from classroom_monitor.behavior_signals import BehaviorSignalExtractor
+from classroom_monitor.experimental.behavior_signals import BehaviorSignalExtractor
 from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG
 from classroom_monitor.detector import PoseClassroomDetector
 from classroom_monitor.models import ClassroomEvent, Detection
-from classroom_monitor.rtsp_reader import RTSPStreamReader, VideoFrame
+from classroom_monitor.experimental.rtsp_reader import RTSPStreamReader, VideoFrame
 from classroom_monitor.seat_manager import SeatManager
 from classroom_monitor.seat_risk_tracker import SeatRiskTracker
 from classroom_monitor.video_buffer import EvidenceVideoBuffer

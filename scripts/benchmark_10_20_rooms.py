@@ -31,15 +31,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import torch
 from classroom_monitor.async_evidence_writer import AsyncEvidenceWriter
-from classroom_monitor.behavior_signals import BehaviorSignal, BehaviorSignalExtractor, SignalType
+from classroom_monitor.experimental.behavior_signals import BehaviorSignal, BehaviorSignalExtractor, SignalType
 from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG
 from classroom_monitor.detector import PoseClassroomDetector
 from classroom_monitor.models import ClassroomEvent, Detection
-from classroom_monitor.rtsp_reader import RTSPStreamReader, VideoFrame
+from classroom_monitor.experimental.rtsp_reader import RTSPStreamReader, VideoFrame
 from classroom_monitor.seat_manager import SeatDefinition, SeatManager
 from classroom_monitor.seat_risk_tracker import RiskState, SeatRiskTracker
 from classroom_monitor.video_buffer import EvidenceVideoBuffer
-from classroom_monitor.worker_node import CameraPipelineContext, WorkerNodeRunner
+from classroom_monitor.experimental.worker_node import CameraPipelineContext, WorkerNodeRunner
 
 
 def create_synthetic_room_seats(room_code: str, num_seats: int = 24, frame_w: int = 1280, frame_h: int = 720) -> List[Dict]:
