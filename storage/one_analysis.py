@@ -33,8 +33,7 @@ import json
 import logging
 import os
 import queue
-import shutil
-import tempfile
+import tempfile  # noqa: F401  (tests patch storage.one_analysis.tempfile)
 import threading
 import time
 import zlib
@@ -51,6 +50,7 @@ from exam_monitor.events import EventDetector
 from exam_monitor.models import AnalysisResult, EventType
 from storage import analysis_trace
 from storage import one_service as one
+from storage.one_video import _CLIP_CODECS, cut_clip  # noqa: F401  (re-exported; cut_clip is called by name here)
 from storage.db_models import DetectionEvent, EvidenceFile, Exam, ExamSession, SessionVideoSegment
 
 logger = logging.getLogger(__name__)
@@ -66,10 +66,6 @@ LIVE_COVER_PAD_MS = 250    # a segment frame this close to a covered stretch cou
 LIVE_RESET_MS = 3000       # a longer pause in the main analysis restarts the behaviour state
 LIVE_WRITE_SECONDS = 1.0
 LIP_MIN_FPS = 8.0          # lip movement while speaking needs at least this many analysed frames per second   # live status / saved state written at most this often per session
-# Same as the desktop app writes: H.264 where Windows can encode it, mp4v otherwise (the review page
-# makes an H.264 copy for browsers on demand).
-_CLIP_CODECS = (((cv2.CAP_MSMF, "avc1"),) if os.name == "nt" else ()) + ((cv2.CAP_ANY, "mp4v"),)
-
 AnalyzerFactory = Callable[[dict], Any]
 
 
@@ -764,54 +760,6 @@ def _annotate(image, result: AnalysisResult) -> Optional[bytes]:
         canvas = image
     ok, jpeg = cv2.imencode(".jpg", canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
     return jpeg.tobytes() if ok else None
-
-
-def cut_clip(pieces: list[tuple[str, float, float]], from_ms: float, to_ms: float) -> Optional[bytes]:
-    """Frames between from_ms and to_ms (session time) of consecutive segments, as one MP4."""
-    # A private folder rather than mkstemp: on Windows a file still held open (the mkstemp handle,
-    # or a writer/reader not yet released) cannot be deleted
-    folder = tempfile.mkdtemp(prefix="vigil-one-clip-")
-    tmp = Path(folder) / "clip.mp4"
-    writer = None
-    try:
-        for path, start_ms, duration_s in pieces:
-            cap = cv2.VideoCapture(path)
-            try:
-                total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-                frame_ms = (duration_s * 1000.0 / total) if total > 0 else 100.0
-                fps = 1000.0 / frame_ms
-                index = 0
-                while True:
-                    ok, frame = cap.read()
-                    if not ok or frame is None:
-                        break
-                    t_ms = start_ms + index * frame_ms
-                    index += 1
-                    if t_ms < from_ms or t_ms > to_ms:
-                        continue
-                    if writer is None:
-                        h, w = frame.shape[:2]
-                        for backend, code in _CLIP_CODECS:
-                            candidate = cv2.VideoWriter(str(tmp), backend, cv2.VideoWriter_fourcc(*code), fps, (w, h))
-                            if candidate.isOpened():
-                                writer = candidate
-                                break
-                            candidate.release()
-                        if writer is None:
-                            return None
-                    writer.write(frame)
-            finally:
-                cap.release()
-        if writer is None:
-            return None
-        writer.release()
-        writer = None
-        data = tmp.read_bytes() if tmp.is_file() else b""
-        return data if data[4:8] == b"ftyp" else None
-    finally:
-        if writer is not None:
-            writer.release()
-        shutil.rmtree(folder, ignore_errors=True)
 
 
 # ---------------------------------------------------------------- device check before the exam

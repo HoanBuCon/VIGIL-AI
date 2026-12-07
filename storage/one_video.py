@@ -8,6 +8,7 @@ no quality loss), with its own SHA-256.  The uploaded segments and their digests
 
 Minutes with no video (app closed, power cut) are listed as gaps instead of being hidden; a
 moment of the exam (ms from its start) maps to a position in the joined file with ``locate``.
+Responsibility: segment storage, timeline (gaps, ``locate``), merge, and cutting evidence clips (``cut_clip``).
 """
 
 from __future__ import annotations
@@ -18,11 +19,13 @@ import logging
 import os
 import shutil
 import subprocess
+import tempfile
 import threading
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
+import cv2
 from sqlalchemy.orm import Session
 
 from classroom_monitor.evidence_playback import probe_video_codec
@@ -259,3 +262,57 @@ def needs_merge(db: Session, session: ExamSession) -> bool:
         return False
     return db.query(SessionVideoSegment).filter(SessionVideoSegment.session_id == session.id).count() > 0
 
+
+# ---------------------------------------------------------------- evidence clip cutting
+
+# Same as the desktop app writes: H.264 where Windows can encode it, mp4v otherwise (the review page
+# makes an H.264 copy for browsers on demand).
+_CLIP_CODECS = (((cv2.CAP_MSMF, "avc1"),) if os.name == "nt" else ()) + ((cv2.CAP_ANY, "mp4v"),)
+
+
+def cut_clip(pieces: list[tuple[str, float, float]], from_ms: float, to_ms: float) -> Optional[bytes]:
+    """Frames between from_ms and to_ms (session time) of consecutive segments, as one MP4."""
+    # A private folder rather than mkstemp: on Windows a file still held open (the mkstemp handle,
+    # or a writer/reader not yet released) cannot be deleted
+    folder = tempfile.mkdtemp(prefix="vigil-one-clip-")
+    tmp = Path(folder) / "clip.mp4"
+    writer = None
+    try:
+        for path, start_ms, duration_s in pieces:
+            cap = cv2.VideoCapture(path)
+            try:
+                total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+                frame_ms = (duration_s * 1000.0 / total) if total > 0 else 100.0
+                fps = 1000.0 / frame_ms
+                index = 0
+                while True:
+                    ok, frame = cap.read()
+                    if not ok or frame is None:
+                        break
+                    t_ms = start_ms + index * frame_ms
+                    index += 1
+                    if t_ms < from_ms or t_ms > to_ms:
+                        continue
+                    if writer is None:
+                        h, w = frame.shape[:2]
+                        for backend, code in _CLIP_CODECS:
+                            candidate = cv2.VideoWriter(str(tmp), backend, cv2.VideoWriter_fourcc(*code), fps, (w, h))
+                            if candidate.isOpened():
+                                writer = candidate
+                                break
+                            candidate.release()
+                        if writer is None:
+                            return None
+                    writer.write(frame)
+            finally:
+                cap.release()
+        if writer is None:
+            return None
+        writer.release()
+        writer = None
+        data = tmp.read_bytes() if tmp.is_file() else b""
+        return data if data[4:8] == b"ftyp" else None
+    finally:
+        if writer is not None:
+            writer.release()
+        shutil.rmtree(folder, ignore_errors=True)
