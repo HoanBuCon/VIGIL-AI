@@ -51,6 +51,7 @@ from classroom_monitor.demo.config import (
 )
 from classroom_monitor.camera_source import LiveFrameReader, redact
 from classroom_monitor.demo.exporter import export_demo_artifacts
+from classroom_monitor.demo.frame_step import analyse_frame, record_incident
 from classroom_monitor.demo.seat_timeline import SeatTimelineRecorder
 from classroom_monitor.demo.paths import demo_runs_root, purge_replay_package, replay_package_dir
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer
@@ -1086,8 +1087,7 @@ class DemoRuntime:
                 rolling_fps_deque.append(1.0 / dt)
                 curr_fps = float(np.mean(rolling_fps_deque))
 
-                frame_result = pipeline.process_frame(frame, frame_idx, source_ts_ms)
-                pacer.analysed_frame(source_ts_ms)
+                frame_result = analyse_frame(pipeline, pacer, frame, frame_idx, source_ts_ms)
                 realtime = pacer.realtime_factor() or (curr_fps * config.stride / fps if fps > 0 else 1.0)
                 for stage_name, stage_ms in frame_result.timings_ms.items():
                     stages.put(stage_name, stage_ms)
@@ -1103,25 +1103,25 @@ class DemoRuntime:
                 trace.write(classroom_record(source_ts_ms, traced, seat_mgr.occupancies))
 
                 for event in frame_result.incidents:
-                    all_events.append(event)
                     events_by_id[event.event_id] = event
-                    if config.save_evidence:
-                        clip_job = evidence_buffer.trigger_clip(
-                            event_id=event.event_id,
-                            track_id=event.track_id,
-                            behavior=event.behavior,
-                            frame_idx=frame_idx,
-                            timestamp_ms=source_ts_ms,
-                        )
+                    clip_job = record_incident(
+                        event,
+                        all_events=all_events,
+                        evidence_buffer=evidence_buffer,
+                        evidence_dir=evidence_dir,
+                        frame=frame,
+                        frame_idx=frame_idx,
+                        timestamp_ms=source_ts_ms,
+                        save_evidence=config.save_evidence,
+                        prefer_event_frame=True,
+                        require_written=True,
+                    )
+                    if clip_job is not None:
                         event.evidence_video_path = str(clip_job.output_path)
                         # Source time of the clip's first frame: the debug overlay lines the trace up with it
                         event.metadata["clip_start_ms"] = (
                             clip_job.pre_frames[0].timestamp_ms if clip_job.pre_frames else source_ts_ms)
                         evidence_jobs[event.event_id] = clip_job
-                        snapshot_path = evidence_dir / f"{event.event_id}_snapshot.jpg"
-                        snapshot_frame = event.evidence_frame if event.evidence_frame is not None else frame
-                        if cv2.imwrite(str(snapshot_path), snapshot_frame):
-                            event.evidence_path = str(snapshot_path)
 
                     ev_dict = self._persist_or_update_event(
                         event=event,

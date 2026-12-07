@@ -42,6 +42,7 @@ from classroom_monitor.demo.config import (
     resolve_video_path,
 )
 from classroom_monitor.demo.exporter import export_demo_artifacts
+from classroom_monitor.demo.frame_step import analyse_frame, record_incident
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer
 from classroom_monitor.demo.seating import CalibrationMismatchError, build_scene_seating
 from classroom_monitor.detector import PoseClassroomDetector
@@ -239,8 +240,7 @@ def run_demo_pipeline(config: DemoVideoConfig) -> Dict[str, Any]:
 
             processed_count += 1
 
-            frame_result = pipeline.process_frame(frame, frame_idx, timestamp_ms)
-            pacer.analysed_frame(timestamp_ms)
+            frame_result = analyse_frame(pipeline, pacer, frame, frame_idx, timestamp_ms)
             steady_last = (time.perf_counter(), timestamp_ms)
             if steady_first is None:
                 steady_first = steady_last
@@ -265,18 +265,16 @@ def run_demo_pipeline(config: DemoVideoConfig) -> Dict[str, Any]:
             t_risk_list.append(t_risk)
 
             for evt in frame_result.incidents:
-                all_events.append(evt)
-                if config.save_evidence:
-                    evidence_buffer.trigger_clip(
-                        event_id=evt.event_id,
-                        track_id=evt.track_id,
-                        behavior=evt.behavior,
-                        frame_idx=frame_idx,
-                        timestamp_ms=timestamp_ms,
-                    )
-                    snap_p = evidence_dir / f"{evt.event_id}_snapshot.jpg"
-                    cv2.imwrite(str(snap_p), frame)
-                    evt.evidence_path = str(snap_p)
+                record_incident(
+                    evt,
+                    all_events=all_events,
+                    evidence_buffer=evidence_buffer,
+                    evidence_dir=evidence_dir,
+                    frame=frame,
+                    frame_idx=frame_idx,
+                    timestamp_ms=timestamp_ms,
+                    save_evidence=config.save_evidence,
+                )
 
             # Stage 8: HUD Rendering
             t0 = time.perf_counter()

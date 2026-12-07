@@ -1670,6 +1670,7 @@
    "classroom_monitor.demo",
    "classroom_monitor.demo.config",
    "classroom_monitor.demo.exporter",
+   "classroom_monitor.demo.frame_step",
    "classroom_monitor.demo.paths",
    "classroom_monitor.demo.renderer",
    "classroom_monitor.demo.runner",
