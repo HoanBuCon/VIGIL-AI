@@ -85,7 +85,7 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 
 ### Phase 2: Lõi Classroom
 - [x] T8. Rút vòng xử lý một khung (pipeline → evidence → sự cố → sự kiện) thành một hàm dùng chung cho `runner` và `runtime`.
-- [ ] T9. Tách `demo/runtime.py`: worker Live, worker Replay, trạng thái/sự kiện thành các module riêng. `DemoRuntime` giữ nguyên làm lớp mặt tiền.
+- [x] T9. Tách `demo/runtime.py`: worker Live, worker Replay, trạng thái/sự kiện thành các module riêng. `DemoRuntime` giữ nguyên làm lớp mặt tiền.
 - [ ] T10. Tách `head_pose_provider.py` (724 dòng): phần provider tách khỏi phần cắt ảnh đầu.
 - **Checkpoint 2:** thêm Live thật trên `/demo` cho cả 3 phòng.
 
