@@ -308,10 +308,10 @@ Danh sách này là ưu tiên kiểm tra chứ không khẳng định từng iss
 
 - `README.md` — quick start, mode, launch commands và nguyên tắc review.
 - `docs/PROTOTYPE_CURRENT_STATUS.md` — báo cáo benchmark/validation của commit cũ; phải cập nhật HEAD-bound trước khi tái sử dụng số liệu.
-- `docs/PROCTOR_SUPPORT_BASELINE.md` — baseline/freeze và contract sản phẩm.
-- `docs/PROCTOR_SUPPORT_IMPLEMENTATION_PLAN.md` — kế hoạch thực hiện; một số trạng thái kế hoạch đã lỗi thời so với code hiện tại.
+- `docs/archive/PROCTOR_SUPPORT_BASELINE.md` — baseline/freeze và contract sản phẩm.
+- `docs/archive/PROCTOR_SUPPORT_IMPLEMENTATION_PLAN.md` — kế hoạch thực hiện; một số trạng thái kế hoạch đã lỗi thời so với code hiện tại.
 - `docs/PROCTOR_SUPPORT_ACCEPTANCE.md` — checklist nghiệm thu người dùng.
-- `docs/CODEBASE_ARCHITECTURE_AUDIT.md`, `docs/TECHNICAL_DEBT_REGISTER.md`, `docs/LEGACY_AND_DEAD_CODE_MAP.md`, `docs/VIGIL_LOCAL_VS_CLASSROOM.md` — audit, nợ kỹ thuật, legacy và ranh giới hai sản phẩm.
+- `docs/CODEBASE_ARCHITECTURE_AUDIT.md`, `docs/TECHNICAL_DEBT_REGISTER.md`, `docs/LEGACY_AND_DEAD_CODE_MAP.md`, `docs/archive/VIGIL_LOCAL_VS_CLASSROOM.md` — audit, nợ kỹ thuật, legacy và ranh giới hai sản phẩm.
 - `docs/MO_TA_SAN_PHAM_VIGIL_AI.md` — mô tả sản phẩm đã chốt tên VIGIL One; ở lần kiểm tra này file chưa được track.
 
 ## 14. Kết luận bàn giao

@@ -100,7 +100,7 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 ### Phase 4: Khối dùng chung (storage / api)
 - [x] T15. Chuyển `storage/repositories.py` thành package, mỗi nhóm repository một file, có re-export.
 - [ ] T16. Làm mỏng `api/routes/data_workbench.py`: logic chuyển xuống `storage/data_workbench_service.py`.
-- [ ] T17. *(chờ Q3)* Dọn lối vào ở gốc repo (`eyes.py`), dọn `requirements.txt`, chuyển báo cáo cũ vào `docs/archive/`.
+- [x] T17. *(chờ Q3)* Dọn lối vào ở gốc repo (`eyes.py`), dọn `requirements.txt`, chuyển báo cáo cũ vào `docs/archive/`.
 - **Checkpoint 4.**
 
 ### Phase 5: Hoàn tất

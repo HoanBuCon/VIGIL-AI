@@ -6,7 +6,7 @@
 | Nhánh / commit rà soát | `feat/ux-business-redesign` @ `95f2749` (working tree có thay đổi chưa commit: logo/branding `dashboard/*`) |
 | Phạm vi | VIGIL Classroom (web + API + pipeline SRS v2) và VIGIL One (desktop, tên cũ trong code: VIGIL Local) |
 | Mục tiêu | Trong 3 ngày: đưa cả hai sản phẩm về một hạ tầng chung để demo trọn vòng **giám sát → tín hiệu → rà soát → báo cáo** |
-| Tài liệu liên quan | `docs/VIGIL_LOCAL_VS_CLASSROOM.md`, `docs/THIET_KE_UX_NGHIEP_VU_VIGIL.md`, `docs/BAO_CAO_BAN_GIAO_VIGIL.md`, `docs/MO_TA_SAN_PHAM_VIGIL_AI.md`, `docs/PROCTOR_SUPPORT_ACCEPTANCE.md` |
+| Tài liệu liên quan | `docs/archive/VIGIL_LOCAL_VS_CLASSROOM.md`, `docs/THIET_KE_UX_NGHIEP_VU_VIGIL.md`, `docs/BAO_CAO_BAN_GIAO_VIGIL.md`, `docs/MO_TA_SAN_PHAM_VIGIL_AI.md`, `docs/PROCTOR_SUPPORT_ACCEPTANCE.md` |
 
 ---
 
@@ -45,7 +45,7 @@
 | Dữ liệu DB | Truy vấn trực tiếp bản sao DB | 6 phòng, 0 user, 0 kỳ thi, 362 ca (`INTERRUPTED` 349, `STOPPED` 12, `COMPLETED` 1), 218 incident (`PENDING` 136, `CONFIRMED` 32, `REJECTED` 42, `INCONCLUSIVE` 8), 0 bookmark |
 | Chạy VIGIL One | `main.py --demo --screenshot …` | App mở, nguồn mô phỏng chạy ~28 FPS, hiệu chỉnh mô phỏng OK, thoát mã 0; có 24 phiên JSON và 360 file bằng chứng tồn tại trên máy |
 | Phụ thuộc giữa module | `grep` import của `exam_monitor/` và `main.py` | Không import `storage`, `api`, `proctor_support`, `classroom_monitor` |
-| Đối chiếu tài liệu | Đọc các tài liệu ở bảng đầu | Ranh giới hai sản phẩm (`VIGIL_LOCAL_VS_CLASSROOM.md` §5) đã đề xuất lớp `common/` dùng chung nhưng **thư mục này chưa tồn tại** |
+| Đối chiếu tài liệu | Đọc các tài liệu ở bảng đầu | Ranh giới hai sản phẩm (`docs/archive/VIGIL_LOCAL_VS_CLASSROOM.md` §5) đã đề xuất lớp `common/` dùng chung nhưng **thư mục này chưa tồn tại** |
 
 Chưa kiểm: camera thật, micro thật, RTSP thật, chạy trên máy demo đích, nhiều client One cùng lúc. Các mục này nằm trong kế hoạch Ngày 3.
 
@@ -118,7 +118,7 @@ Kết luận Classroom: **không cần tính năng mới cho demo.** Cần dữ 
 - SSO.
 - Retention tự động.
 - Gộp perception hai sản phẩm.
-- Lớp `common/` đầy đủ như `VIGIL_LOCAL_VS_CLASSROOM.md` §5: chỉ làm phần tối thiểu ở §6.
+- Lớp `common/` đầy đủ như `docs/archive/VIGIL_LOCAL_VS_CLASSROOM.md` §5: chỉ làm phần tối thiểu ở §6.
 
 **Giả định:** Hub và client cùng mạng LAN tin cậy trong buổi demo. Dữ liệu là dữ liệu trình diễn, không phải dữ liệu thí sinh thật.
 
@@ -352,7 +352,7 @@ Mỗi ngày kết thúc bằng: chạy `pytest`, chạy thử end-to-end, commit
 | 3.2 | Kiểm thử end-to-end trên **máy demo đích**: webcam, micro, Wi-Fi, 1 One thật + 2 One mô phỏng + 1 phòng Classroom | Biên bản kiểm thử, ảnh chụp | 2 h | Checklist §11 đạt |
 | 3.3 | Kiểm thử NFR: rút mạng 60 giây, đo FPS/CPU, Hub khởi động lại giữa phiên | Số đo | 1 h | NFR-01, 02, 04 đạt |
 | 3.4 | Sửa lỗi phát sinh; rà Phụ lục A (FR-CLS-03) | Commit sửa lỗi | 2 h | Không còn lỗi chặn demo |
-| 3.5 | Cập nhật `docs/DEMO_RUNBOOK.md` (khởi động Hub, ghép nối, kịch bản, phương án dự phòng); **đóng băng code** cuối ngày | Runbook | 1 h | Người khác chạy được theo runbook |
+| 3.5 | Cập nhật `docs/archive/DEMO_RUNBOOK.md` (khởi động Hub, ghép nối, kịch bản, phương án dự phòng); **đóng băng code** cuối ngày | Runbook | 1 h | Người khác chạy được theo runbook |
 
 ### Phương án cắt giảm nếu chậm tiến độ
 

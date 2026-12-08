@@ -58,7 +58,7 @@ Phần lõi AI (nhận diện → episode → pattern → điểm rủi ro → i
 ### 2.3 Năng lực xử lý (ràng buộc cho nhiều phòng)
 
 * Pipeline hiện tại (YOLO11n-pose 1280 + 6DRepNet 5 Hz) trên RTX 4060 Laptop: **≈ 12–13 FPS xử lý cho 1 video**, tức 0,4× thời gian thực ở 30 FPS nguồn.
-* Báo cáo benchmark cũ (`reports/BENCHMARK_10_20_ROOMS_SCALABILITY_REPORT.md`) cho 10 phòng × 4,6 FPS trên cùng GPU, nhưng đo trên pipeline cũ. **Cần đo lại** với pipeline SRS v2 trước khi cam kết số phòng.
+* Báo cáo benchmark cũ (`archive/reports/BENCHMARK_10_20_ROOMS_SCALABILITY_REPORT.md`) cho 10 phòng × 4,6 FPS trên cùng GPU, nhưng đo trên pipeline cũ. **Cần đo lại** với pipeline SRS v2 trước khi cam kết số phòng.
 * Logic thời gian (episode, hysteresis, dwell) tính theo mili-giây, nên chạy 5 FPS/phòng vẫn đúng ngữ nghĩa. Ngân sách hợp lý là **5 FPS/phòng**, tức khoảng **2–3 phòng/GPU** với pipeline hiện tại. Nhiều hơn thì cần giảm `imgsz` hoặc thêm worker.
 
 ---

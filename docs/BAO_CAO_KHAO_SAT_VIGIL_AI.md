@@ -67,7 +67,7 @@ Bên cạnh đó có một số khoảng trống nền tảng: chưa có chính 
 **Mã không còn nằm trên luồng chạy** (không đi tới được từ điểm vào sản phẩm), khoảng 4.500 dòng:
 - `exam_monitor/app.py` (2.273 dòng): app desktop cũ chạy qua `main.py`, có chế độ tự phân tích đã bỏ.
 - `classroom_monitor/worker_node.py`, `rtsp_reader.py`, `behavior_signals.py`: hướng worker phân tán qua RTSP, làm dở.
-- `eyes.py`, `main.py`, `classroom_monitor/__main__.py`.
+- `archive/eyes.py`, `main.py`, `classroom_monitor/__main__.py`.
 
 **Hai pipeline Classroom cùng tồn tại:**
 - **SRS v2** (`classroom_monitor/pipeline/srs_v2_pipeline.py`) được dùng cho LIVE.

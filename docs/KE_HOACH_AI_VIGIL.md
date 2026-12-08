@@ -27,7 +27,7 @@ MediaPipe FaceMesh/iris → hướng nhìn → luật và ngưỡng (`exam_monit
 |---|---|---|
 | Quyết định của giám thị (`event_reviews`) | 90: **33 đúng, 49 sai**, 8 chưa rõ | Độ chính xác hiện tại ≈ **40%**. Đây là thước đo thật duy nhất, và cũng là nhãn để học. |
 | `VIGIL_707_ACTOR_CROPS` | 19.353 ảnh cắt người, 5 lớp | Ảnh tĩnh: không dùng cho bài toán hành vi (cần chuỗi thời gian). |
-| `models/classroom_best.pt` + `classroom_training/` | YOLO 5 lớp học từ ảnh tĩnh | Pipeline SRS v2 không dùng; hướng ảnh tĩnh bị loại. |
+| `models/classroom_best.pt` + `archive/classroom_training/` | YOLO 5 lớp học từ ảnh tĩnh | Pipeline SRS v2 không dùng; hướng ảnh tĩnh bị loại. |
 | Ground truth `india_classroom_gt.json`, 13 episode chú thích | Rất nhỏ | Đủ làm bộ kiểm thử khói, không đủ đo đạc. |
 | `staged_recording_sessions`, `staged_scenario_checklists` | Bảng có sẵn, **0 bản ghi** | Hạ tầng quay dàn dựng đã có nhưng chưa dùng. |
 

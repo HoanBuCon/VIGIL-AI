@@ -1,6 +1,6 @@
 # Runbook demo — VIGIL Hub (Classroom + VIGIL One)
 
-Áp dụng cho nhánh `feat/one-server-analysis`. Thay thế phần vận hành của `DEMO_RUNBOOK.md` (đã lỗi thời).
+Áp dụng cho nhánh `feat/one-server-analysis`. Thay thế phần vận hành của `docs/archive/DEMO_RUNBOOK.md` (đã lỗi thời).
 
 ## Kiến trúc trong một câu
 
