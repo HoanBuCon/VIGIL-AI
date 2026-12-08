@@ -107,7 +107,7 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 ### Phase 5: Hoàn tất
 - [x] T18. Bỏ các shim không còn ai dùng. Cập nhật import trong code và test sang đường dẫn mới.
 - [x] T19. Cập nhật tài liệu kiến trúc (`docs/ARCHITECTURE.md` mới, ngắn) và README.
-- **Checkpoint cuối:** golden + pytest + smoke test Hub/One. Người dùng duyệt rồi mới merge vào DEV.
+- **Checkpoint cuối:** đạt (2026-12-08): 627 test, golden khớp, Hub chạy, Live ROI v2: 14 đúng / 0 sai / sót 1, app thí sinh `--sim` chạy 15 s không lỗi. Chờ người dùng duyệt rồi mới merge vào DEV.
 
 ## Rủi ro và cách giảm
 
