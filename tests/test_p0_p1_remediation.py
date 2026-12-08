@@ -19,7 +19,7 @@ from classroom_monitor.behavior_pattern_engine import BehaviorPattern, BehaviorP
 from classroom_monitor.demo.config import DemoVideoConfig, get_demo_config
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer
 from classroom_monitor.demo.seating import CalibrationMismatchError, build_scene_seating, validate_seating
-from classroom_monitor.head_pose_provider import HeadCropExtractor, HeadOrientationEstimate
+from classroom_monitor.head_pose import HeadCropExtractor, HeadOrientationEstimate
 from classroom_monitor.models import ClassroomEvent, Detection, SeverityLevel
 from classroom_monitor.observation_extractor import ObservationExtractor, ObservationType, RawObservation
 from classroom_monitor.scene_context import DeskGeometry, SeatContext, SeatGraph, SeatNeighbors
@@ -415,7 +415,7 @@ def test_raw_head_offset_does_not_open_episodes_until_related_to_the_student():
 
 
 def test_head_offset_baseline_is_the_students_usual_posture():
-    from classroom_monitor.head_pose_provider import HeadOffsetBaseline
+    from classroom_monitor.head_pose import HeadOffsetBaseline
 
     baseline = HeadOffsetBaseline(window_ms=30000.0, min_samples=5)
     for ts in range(4):
@@ -581,7 +581,7 @@ def test_only_desk_mates_in_the_same_row_are_left_right_neighbours():
 
 
 def test_pose_heuristic_uses_the_same_subject_centric_sign_as_6drepnet():
-    from classroom_monitor.head_pose_provider import PoseHeuristicHeadOrientationProvider
+    from classroom_monitor.head_pose import PoseHeuristicHeadOrientationProvider
 
     kps = np.zeros((17, 3), dtype=np.float32)
     kps[0] = [140.0, 120.0, 0.9]  # nose toward image-left
@@ -594,7 +594,7 @@ def test_pose_heuristic_uses_the_same_subject_centric_sign_as_6drepnet():
 # --- P1-2: per-seat neutral yaw ----------------------------------------------
 
 def test_adaptive_baseline_removes_seat_perspective_offset():
-    from classroom_monitor.head_pose_provider import AdaptiveYawBaseline
+    from classroom_monitor.head_pose import AdaptiveYawBaseline
 
     baseline = AdaptiveYawBaseline(window_ms=60000.0, min_samples=5)
     est = HeadOrientationEstimate(yaw=-50.0, pitch=10.0, quality=0.9, source="sixdrepnet")

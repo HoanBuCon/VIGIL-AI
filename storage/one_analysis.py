@@ -753,7 +753,7 @@ def _with_voice(result: AnalysisResult, voice: bool) -> AnalysisResult:
 def _annotate(image, result: AnalysisResult) -> Optional[bytes]:
     """The frame with what the analysis sees drawn on it, for proctors watching live."""
     try:
-        from exam_monitor.engine import OverlayRenderer
+        from exam_monitor.overlay import OverlayRenderer
 
         canvas = OverlayRenderer.draw(image, result, show_landmarks=False)
     except Exception:  # drawing is a nicety; never lose the frame for it

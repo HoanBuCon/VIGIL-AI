@@ -11,7 +11,7 @@ import numpy as np
 from classroom_monitor.behavior_model.seat_sequences import STATE_CODES, build_pipeline, collect_sequences, sampling_step
 from classroom_monitor.behavior_model.skeleton import JOINTS, NUM_JOINTS, coco_to_vigil
 from classroom_monitor.demo.config import DemoVideoConfig
-from classroom_monitor.head_pose_provider import HeadOrientationEstimate
+from classroom_monitor.head_pose import HeadOrientationEstimate
 from classroom_monitor.models import Detection
 from classroom_monitor.seat_manager import SeatState
 

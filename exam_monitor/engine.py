@@ -26,7 +26,6 @@ from .analysis.fallback import analyze_fallback
 from .analysis.objects import create_object_detector, parse_detections
 from .analysis.status import status_text
 from .models import AnalysisResult
-from .overlay import OverlayRenderer  # noqa: F401  (re-exported: engine.OverlayRenderer)
 
 
 MODEL_PATH = Path(__file__).resolve().parent / "assets" / "face_landmarker.task"

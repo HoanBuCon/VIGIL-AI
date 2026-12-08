@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 import pytest
 
-from classroom_monitor.head_pose_provider import sixdrepnet_input
+from classroom_monitor.head_pose import sixdrepnet_input
 from classroom_monitor.video_io import AsyncVideoWriter, FrameReader, StageTimer
 
 
@@ -204,7 +204,7 @@ def test_start_request_stride_is_automatic_unless_given():
 
 
 def test_head_pose_batches_are_padded_to_a_few_fixed_sizes():
-    from classroom_monitor.head_pose_provider import _pad_batch
+    from classroom_monitor.head_pose.sixdrepnet_provider import _pad_batch
 
     for n, size in ((1, 4), (4, 4), (5, 8), (17, 24), (70, 70)):
         batch = np.ones((n, 3, 2, 2), dtype=np.float32)

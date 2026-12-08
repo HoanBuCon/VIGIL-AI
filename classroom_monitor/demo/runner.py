@@ -46,7 +46,7 @@ from classroom_monitor.demo.frame_step import analyse_frame, record_incident
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer
 from classroom_monitor.demo.seating import CalibrationMismatchError, build_scene_seating
 from classroom_monitor.detector import PoseClassroomDetector
-from classroom_monitor.head_pose_provider import (
+from classroom_monitor.head_pose import (
     HeadCropExtractor,
     HeadOrientationEstimate,
     SixDRepNetHeadOrientationProvider,

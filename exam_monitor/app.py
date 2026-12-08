@@ -19,7 +19,7 @@ from .ui.pages import PagesMixin
 from .ui.session import SessionMixin
 from .ui.review import ReviewMixin
 from .ui.hub import HubMixin
-from .ui.common import APP_TITLE, DATA_DIR, LIVE_THUMB_WIDTH, LOGO_PATH, _with_offset, persist_local_bookmark, wait_for_worker_shutdown  # noqa: F401  (re-exported)
+from .ui.common import APP_TITLE, DATA_DIR, LOGO_PATH
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 

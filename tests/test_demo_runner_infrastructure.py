@@ -40,7 +40,7 @@ from classroom_monitor.demo.exporter import export_demo_artifacts
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer
 from classroom_monitor.demo.runner import run_demo_pipeline, setup_room_seats
 from classroom_monitor.detector import PoseClassroomDetector
-from classroom_monitor.head_pose_provider import HeadOrientationEstimate, SixDRepNetHeadOrientationProvider
+from classroom_monitor.head_pose import HeadOrientationEstimate, SixDRepNetHeadOrientationProvider
 from classroom_monitor.models import ClassroomEvent, Detection, EventStatus, SeverityLevel
 from classroom_monitor.observation_extractor import ObservationType, RawObservation
 from classroom_monitor.scene_context import CapabilityStatus, DeskGeometry, SceneProfile, SeatContext, SeatGraph

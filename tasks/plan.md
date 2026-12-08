@@ -99,12 +99,13 @@ Chi tiết tiêu chí nghiệm thu từng task nằm trong `tasks/todo.md`.
 
 ### Phase 4: Khối dùng chung (storage / api)
 - [x] T15. Chuyển `storage/repositories.py` thành package, mỗi nhóm repository một file, có re-export.
-- [ ] T16. Làm mỏng `api/routes/data_workbench.py`: logic chuyển xuống `storage/data_workbench_service.py`.
+- [~] T16. Làm mỏng `api/routes/data_workbench.py`: logic chuyển xuống `storage/data_workbench_service.py`.
+  - **Thu hẹp (2026-12-08):** không làm. Phần lớn code trong route là đổi object DB thành JSON (thuộc tầng API); dời xuống service lợi ít, dễ làm lệch phản hồi, và data workbench không nằm trong luồng demo.
 - [x] T17. *(chờ Q3)* Dọn lối vào ở gốc repo (`eyes.py`), dọn `requirements.txt`, chuyển báo cáo cũ vào `docs/archive/`.
-- **Checkpoint 4.**
+- **Checkpoint 4:** đạt (2026-12-08): 627 test, golden Classroom + One khớp.
 
 ### Phase 5: Hoàn tất
-- [ ] T18. Bỏ các shim không còn ai dùng. Cập nhật import trong code và test sang đường dẫn mới.
+- [x] T18. Bỏ các shim không còn ai dùng. Cập nhật import trong code và test sang đường dẫn mới.
 - [ ] T19. Cập nhật tài liệu kiến trúc (`docs/ARCHITECTURE.md` mới, ngắn) và README.
 - **Checkpoint cuối:** golden + pytest + smoke test Hub/One. Người dùng duyệt rồi mới merge vào DEV.
 

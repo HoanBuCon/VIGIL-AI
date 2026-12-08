@@ -17,7 +17,7 @@ import numpy as np
 
 from classroom_monitor.behavior_pattern_engine import BehaviorPattern, BehaviorPatternEngine, PatternType
 from classroom_monitor.detector import PoseClassroomDetector, pose_detector_for
-from classroom_monitor.head_pose_provider import (
+from classroom_monitor.head_pose import (
     AdaptiveYawBaseline,
     HeadOffsetBaseline,
     HeadOrientationEstimate,

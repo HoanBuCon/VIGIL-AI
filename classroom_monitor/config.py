@@ -191,12 +191,3 @@ class ClassroomConfig:
 
 # Global default instance
 DEFAULT_CONFIG = ClassroomConfig()
-
-
-def __getattr__(name: str) -> Any:
-    """Lazy re-export: ``resolve_runtime_config`` now lives in ``classroom_monitor.runtime_config``."""
-    if name == "resolve_runtime_config":
-        from classroom_monitor.runtime_config import resolve_runtime_config
-
-        return resolve_runtime_config
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

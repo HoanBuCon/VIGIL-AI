@@ -213,6 +213,5 @@ def test_head_turn_without_head_offset_is_not_a_glance():
 
 
 def test_runtime_config_turns_the_glance_corroboration_on():
-    from classroom_monitor.config import resolve_runtime_config  # noqa: F401  (old path still works)
     import inspect, classroom_monitor.runtime_config as cfg
     assert '"glance_min_offset_overlap"' in inspect.getsource(cfg)

@@ -41,7 +41,7 @@ from storage.database import Base
 from storage.database import SessionLocal
 from storage.db_models import AuditLog, DetectionEvent, EventReview, ExamRoom, ExamSession, ExamSite
 from storage.review_service import ReviewCommand, ReviewTargetMissing, submit_event_review
-from exam_monitor.app import wait_for_worker_shutdown
+from exam_monitor.ui.common import wait_for_worker_shutdown
 from exam_monitor.engine import GazeAnalyzer
 from exam_monitor.events import EventDetector, EventRule
 from exam_monitor.models import AnalysisResult, EventType, Severity

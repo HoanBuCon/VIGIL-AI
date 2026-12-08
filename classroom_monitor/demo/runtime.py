@@ -41,7 +41,7 @@ from classroom_monitor.behavior_pattern_engine import BehaviorPatternEngine  # n
 from classroom_monitor.demo.exporter import export_demo_artifacts  # noqa: F401
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer  # noqa: F401
 from classroom_monitor.detector import pose_detector_for  # noqa: F401
-from classroom_monitor.head_pose_provider import create_head_pose_provider  # noqa: F401
+from classroom_monitor.head_pose import create_head_pose_provider  # noqa: F401
 from classroom_monitor.observation_extractor import ObservationExtractor  # noqa: F401
 from classroom_monitor.pipeline import SRSv2Pipeline  # noqa: F401
 from classroom_monitor.seat_manager import SeatManager  # noqa: F401

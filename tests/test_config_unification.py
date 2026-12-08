@@ -13,7 +13,8 @@ from __future__ import annotations
 import pytest
 
 from classroom_monitor.behavior_pattern_engine import BehaviorPatternEngine
-from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG, resolve_runtime_config
+from classroom_monitor.config import ClassroomConfig, DEFAULT_CONFIG
+from classroom_monitor.runtime_config import resolve_runtime_config
 from classroom_monitor.demo.config import DemoVideoConfig
 from classroom_monitor.scene_context import SceneProfile
 from classroom_monitor.seat_risk_tracker import SeatRiskTracker

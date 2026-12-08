@@ -1697,7 +1697,6 @@
    "classroom_monitor.head_pose.gates",
    "classroom_monitor.head_pose.heuristic",
    "classroom_monitor.head_pose.sixdrepnet_provider",
-   "classroom_monitor.head_pose_provider",
    "classroom_monitor.models",
    "classroom_monitor.observation_extractor",
    "classroom_monitor.pair_proximity",

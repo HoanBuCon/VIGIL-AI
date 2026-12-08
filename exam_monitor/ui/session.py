@@ -16,7 +16,8 @@ from PIL import Image, ImageTk
 from ..audio import VoiceActivityDetector, speech_is_confirmed
 from ..clip_recorder import ClipRecorder
 from ..session_recorder import SessionRecorder
-from ..engine import GazeAnalyzer, OverlayRenderer
+from ..engine import GazeAnalyzer
+from ..overlay import OverlayRenderer
 from ..models import EventType, MonitoringEvent, ProctorBookmark, SessionInfo, Severity
 from ..sources import CameraSource, DemoSource, FrameSource, VideoSource
 from ..theme import COLORS

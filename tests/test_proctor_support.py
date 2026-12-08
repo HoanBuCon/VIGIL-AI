@@ -20,7 +20,7 @@ from sqlalchemy.pool import StaticPool
 from api.main import app
 from classroom_monitor.demo.runtime import DemoRuntime, DemoStatus
 from classroom_monitor.evidence_playback import ensure_browser_playback, probe_video_codec
-from exam_monitor.app import persist_local_bookmark
+from exam_monitor.ui.common import persist_local_bookmark
 from exam_monitor.events import SessionStore
 from exam_monitor.models import SessionInfo
 from storage.database import Base, get_db
