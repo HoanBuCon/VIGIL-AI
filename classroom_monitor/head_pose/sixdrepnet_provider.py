@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 
+from classroom_monitor.gpu_lock import GPU_LOCK
 from classroom_monitor.head_pose.base import HeadOrientationEstimate, HeadOrientationProvider
 from classroom_monitor.head_pose.crop import HeadCropExtractor
 
@@ -87,7 +88,7 @@ class SixDRepNetHeadOrientationProvider(HeadOrientationProvider):
             self._ensure_model_loaded()
 
     def _ensure_model_loaded(self):
-        with SixDRepNetHeadOrientationProvider._model_lock:
+        with SixDRepNetHeadOrientationProvider._model_lock, GPU_LOCK:
             if SixDRepNetHeadOrientationProvider._shared_model is None:
                 try:
                     import torch
@@ -206,21 +207,24 @@ class SixDRepNetHeadOrientationProvider(HeadOrientationProvider):
                     batch = _pad_batch(batch)
                     if not torch.backends.cudnn.benchmark:
                         torch.backends.cudnn.benchmark = True
-                batch_tensor = torch.from_numpy(batch)
-                if on_gpu:
-                    batch_tensor = batch_tensor.cuda(model_obj.gpu, non_blocking=True)
-                    if self._fp16(model_obj):
-                        batch_tensor = batch_tensor.half()
-                pre_ms = (time.perf_counter() - t0) * 1000.0
-                self.preprocess_times_ms.append(pre_ms)
-                t0 = time.perf_counter()
+                # The model is shared by every Live room: the fp16 conversion and the forward pass
+                # must not overlap another room's GPU work (see classroom_monitor/gpu_lock.py).
+                with GPU_LOCK:
+                    batch_tensor = torch.from_numpy(batch)
+                    if on_gpu:
+                        batch_tensor = batch_tensor.cuda(model_obj.gpu, non_blocking=True)
+                        if self._fp16(model_obj):
+                            batch_tensor = batch_tensor.half()
+                    pre_ms = (time.perf_counter() - t0) * 1000.0
+                    self.preprocess_times_ms.append(pre_ms)
+                    t0 = time.perf_counter()
 
-                with torch.inference_mode():
-                    preds = model_obj.model(batch_tensor).float()[: len(valid_crops)]
-                    euler = utils.compute_euler_angles_from_rotation_matrices(preds) * 180.0 / np.pi
-                    p_arr = euler[:, 0].cpu().numpy()
-                    y_arr = euler[:, 1].cpu().numpy()
-                    r_arr = euler[:, 2].cpu().numpy()
+                    with torch.inference_mode():
+                        preds = model_obj.model(batch_tensor).float()[: len(valid_crops)]
+                        euler = utils.compute_euler_angles_from_rotation_matrices(preds) * 180.0 / np.pi
+                        p_arr = euler[:, 0].cpu().numpy()
+                        y_arr = euler[:, 1].cpu().numpy()
+                        r_arr = euler[:, 2].cpu().numpy()
             else:
                 # Mock or fallback predictor
                 p_list, y_list, r_list = [], [], []

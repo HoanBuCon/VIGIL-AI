@@ -16,6 +16,8 @@ from typing import Dict, Mapping, Optional, Sequence, Tuple, Union
 import numpy as np
 import torch
 
+from classroom_monitor.gpu_lock import GPU_LOCK
+
 from classroom_monitor.behavior_model.pair import MIN_OCCUPIED, normalise_pair_batch
 from classroom_monitor.behavior_model.pair_model import load_pair_model
 from classroom_monitor.behavior_model.scorer import _Ring
@@ -32,7 +34,8 @@ class PairScorer:
     def __init__(self, pairs: Sequence[Pair], checkpoint: Union[Path, str] = DEFAULT_CHECKPOINT, device: Optional[str] = None,
                  stride: int = STRIDE, min_occupied: float = MIN_OCCUPIED) -> None:
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        self.model, self.config = load_pair_model(checkpoint, self.device)
+        with GPU_LOCK:
+            self.model, self.config = load_pair_model(checkpoint, self.device)
         self.threshold = float(self.config.get("threshold", 0.5))
         self.pairs = [tuple(p) for p in pairs]
         self.stride, self.min_occupied = int(stride), float(min_occupied)
@@ -83,8 +86,9 @@ class PairScorer:
     @torch.no_grad()
     def run_batch(self, windows: np.ndarray) -> np.ndarray:
         """Pixel pair windows ``[B, WINDOW, 2, 9, 3]`` to probabilities ``[B]``."""
-        x = torch.from_numpy(np.ascontiguousarray(windows, dtype=np.float32)).to(self.device)
-        return torch.sigmoid(self.model(normalise_pair_batch(x)).float()).cpu().numpy()
+        with GPU_LOCK:
+            x = torch.from_numpy(np.ascontiguousarray(windows, dtype=np.float32)).to(self.device)
+            return torch.sigmoid(self.model(normalise_pair_batch(x)).float()).cpu().numpy()
 
 
 def time_scorer(checkpoint: Union[Path, str], pairs: int = 20, repeat: int = 50) -> Dict[str, float]:

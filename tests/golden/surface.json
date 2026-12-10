@@ -1690,6 +1690,7 @@
    "classroom_monitor.experimental.behavior_signals",
    "classroom_monitor.experimental.rtsp_reader",
    "classroom_monitor.experimental.worker_node",
+   "classroom_monitor.gpu_lock",
    "classroom_monitor.head_pose",
    "classroom_monitor.head_pose.base",
    "classroom_monitor.head_pose.crop",

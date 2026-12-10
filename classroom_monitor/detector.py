@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from classroom_monitor.config import DEFAULT_CONFIG, ClassroomConfig
+from classroom_monitor.gpu_lock import GPU_LOCK
 from classroom_monitor.models import Detection
 
 
@@ -156,7 +157,8 @@ class PoseClassroomDetector:
         if self.model_path.exists() or str(self.model_path).endswith(".pt"):
             logger.info("Loading YOLO-Pose weights: %s", self.model_path)
             try:
-                self.model = YOLO(str(self.model_path))
+                with GPU_LOCK:
+                    self.model = YOLO(str(self.model_path))
                 return
             except Exception as exc:
                 self.model_error = f"Could not load pose model {self.model_path}: {exc}"
@@ -199,14 +201,15 @@ class PoseClassroomDetector:
             return self._mock_detect(frame, frame_index, w, h)
 
         try:
-            results = self.model(
-                frame,
-                classes=[0],  # Person class
-                conf=self.confidence,
-                imgsz=self.config.pose_input_resolution,
-                half=self.half,
-                verbose=False,
-            )[0]
+            with GPU_LOCK:
+                results = self.model(
+                    frame,
+                    classes=[0],  # Person class
+                    conf=self.confidence,
+                    imgsz=self.config.pose_input_resolution,
+                    half=self.half,
+                    verbose=False,
+                )[0]
         except Exception as exc:
             self.model_error = f"Pose inference exception: {exc}"
             logger.error("%s", self.model_error)
