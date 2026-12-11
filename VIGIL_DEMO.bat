@@ -3,18 +3,30 @@
 ::  VIGIL AI - start the whole system for a demo (double-click).
 ::
 ::  Starts VIGIL Hub (website + VIGIL Classroom + VIGIL One analysis)
-::  and the VIGIL One candidate app, through start_vigil.bat / vigil.py.
+::  and the VIGIL One candidate app, through start_vigil.bat / vigil.py,
+::  on the clean demo database data\vigil_demo.db (scripts\seed_demo.py).
 ::  Before that it checks: code branch, AC power, ffmpeg, a free port.
 ::
 ::  Options are passed through, e.g.:
 ::      VIGIL_DEMO.bat --sim       VIGIL One without a webcam (simulated)
 ::      VIGIL_DEMO.bat --hub-only  only the website (no candidate app)
+::      VIGIL_DEMO.bat --reset     rebuild the clean demo database first
+::                                 (the old one is kept as a backup in data\)
 ::  Stop everything: Ctrl+C in this window.
 :: =====================================================================
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 title VIGIL AI - DEMO
 
+:: --reset is ours; every other option goes to vigil.py
+set "RESET="
+set "ARGS="
+:next_arg
+if "%~1"=="" goto args_done
+if /i "%~1"=="--reset" (set "RESET=1") else (set ARGS=!ARGS! %1)
+shift
+goto next_arg
+:args_done
 echo.
 echo  ================================================
 echo     VIGIL AI - KHOI DONG HE THONG DEMO
@@ -57,7 +69,7 @@ if errorlevel 1 (
 :: ---- 4. Port: 8000, unless another program ^(not VIGIL^) holds it
 set "PORT=8000"
 set "PORT_ARG="
-echo %* | findstr /i /c:"--port" >nul && set "PORT_ARG=1"
+echo !ARGS! | findstr /i /c:"--port" >nul && set "PORT_ARG=1"
 if not defined PORT_ARG (
     netstat -ano | findstr /r /c:":8000 .*LISTENING" >nul
     if not errorlevel 1 (
@@ -70,16 +82,29 @@ if not defined PORT_ARG (
 )
 
 echo.
+if defined RESET (
+    echo  Dung lai database demo sach ^(ban cu duoc giu lam backup^) ...
+    set "PY=venv\Scripts\python.exe"
+    if not exist "!PY!" set "PY=.venv\Scripts\python.exe"
+    "!PY!" scripts\seed_demo.py --fresh
+    if errorlevel 1 (
+        echo  Khong dung lai duoc database demo.
+        pause
+        exit /b 1
+    )
+    echo.
+)
+
 echo  Huong dan demo:
 echo   - Website giam thi : http://localhost:!PORT!/  ^(tu mo trinh duyet^)
-echo   - Classroom Live   : trang /demo, chon phong CLASSROOM-03-V2 ^(hoac 01/02/03^)
-echo   - VIGIL One        : cua so app thi sinh, nhap ma vao thi + ma thi sinh + PIN
+echo   - Classroom Live   : trang /demo, chon phong CLASSROOM-01 / 02 / 03
+echo   - VIGIL One        : cua so app thi sinh, ma vao thi DTC + ma thi sinh + PIN ^(xem scripts\seed_demo.py^)
 echo   - Dung he thong    : Ctrl+C trong cua so nay
 echo.
 
 if defined PORT_ARG (
-    call "%~dp0start_vigil.bat" %*
+    call "%~dp0start_vigil.bat" --demo !ARGS!
 ) else (
-    call "%~dp0start_vigil.bat" --port !PORT! %*
+    call "%~dp0start_vigil.bat" --demo --port !PORT! !ARGS!
 )
 endlocal & exit /b %ERRORLEVEL%
