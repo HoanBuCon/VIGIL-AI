@@ -9,7 +9,7 @@ import sys
 
 
 def _relaunch_in_project_venv() -> None:
-    """Make `python main.py` as reliable as launching through run_app.bat."""
+    """Make `python main.py` as reliable as launching through start_vigil.bat."""
     project_dir = Path(__file__).resolve().parent
     venv_python = None
     venv_dir = None
