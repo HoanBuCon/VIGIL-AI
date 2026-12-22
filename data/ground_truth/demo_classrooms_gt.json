@@ -1,0 +1,536 @@
+[
+ {
+  "id": "01_01_s01",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-01",
+  "start_s": 5.47,
+  "end_s": 37.4,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "teacher stands next to the desk; student keeps writing",
+  "source": [
+   "current"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 3
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "01_02_s04",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-04",
+  "start_s": 14.67,
+  "end_s": 19.03,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "teacher walks past; student writing head-down the whole time",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "TIE",
+  "review_counts": {
+   "CONFIRMED": 2,
+   "INCONCLUSIVE": 1,
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "01_03_s04",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-04",
+  "start_s": 19.03,
+  "end_s": 49.03,
+  "label": "NORMAL",
+  "behaviour": "REPEATED_NEIGHBOR_GLANCE",
+  "reason": "student writes own paper for 30 s while the teacher patrols; no glance at neighbours",
+  "source": [
+   "current"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "01_04_s16",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-16",
+  "start_s": 41.73,
+  "end_s": 53.47,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "second-row student writing; others' heads overlap the ROI (dwell by crowding), nothing suspicious",
+  "source": [
+   "demo_final"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "01_05_s08",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-08",
+  "start_s": 47.9,
+  "end_s": 53.07,
+  "label": "NORMAL",
+  "behaviour": "SUSTAINED_NEIGHBOR_ATTENTION",
+  "reason": "students sit upright looking at the teacher who stands in front; no neighbour interaction",
+  "source": [
+   "demo_final"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "01_06_s04",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-04",
+  "start_s": 50.17,
+  "end_s": 52.7,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "teacher bends over the neighbour's desk and touches his head; seat 04 writes",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "CONFIRMED",
+  "review_counts": {
+   "CONFIRMED": 2,
+   "INCONCLUSIVE": 1,
+   "REJECTED": 1
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "01_07_s08",
+  "room": "classroom-01",
+  "seat_code": "SEAT-CLASSROOM-01-08",
+  "start_s": 53.07,
+  "end_s": 58.1,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "students listen to / look at the teacher; normal",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_01_s09",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-09",
+  "start_s": 12.03,
+  "end_s": 57.23,
+  "label": "NORMAL",
+  "behaviour": "REPEATED_NEIGHBOR_GLANCE",
+  "reason": "head-down writing for the full 45 s; teacher walks past; the 'glance' is a head-down yaw artefact",
+  "source": [
+   "current"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_02_s03",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-03",
+  "start_s": 15.0,
+  "end_s": 17.53,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "writing, head down; teacher not even in crop",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 5
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_03_s03",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-03",
+  "start_s": 17.53,
+  "end_s": 59.43,
+  "label": "NORMAL",
+  "behaviour": "REPEATED_NEIGHBOR_GLANCE",
+  "reason": "writing; teacher passes in front of the seat",
+  "source": [
+   "current"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_04_s09",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-09",
+  "start_s": 19.13,
+  "end_s": 35.83,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "writing; teacher walks by",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_05_s11",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-11",
+  "start_s": 27.87,
+  "end_s": 43.43,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "writing; teacher with tablet walks by",
+  "source": [
+   "current"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 4
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_06_s18",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-18",
+  "start_s": 39.2,
+  "end_s": 57.73,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "writing; teacher passes in front",
+  "source": [
+   "demo_final"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "02_07_s18",
+  "room": "classroom-02",
+  "seat_code": "SEAT-CLASSROOM-02-18",
+  "start_s": 45.8,
+  "end_s": 55.8,
+  "label": "NORMAL",
+  "behaviour": "REPEATED_NEIGHBOR_GLANCE",
+  "reason": "writing; teacher passes in front",
+  "source": [
+   "current"
+  ],
+  "review_decision": "REJECTED",
+  "review_counts": {
+   "REJECTED": 1
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_01_s03",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-03",
+  "start_s": 5.0,
+  "end_s": 41.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "REPEATED_NEIGHBOR_GLANCE",
+  "reason": "03 and neighbour 04 share one paper, heads together and looking at the same sheet the whole time; teacher passes at 8-14 s without reaction",
+  "source": [
+   "current"
+  ],
+  "review_decision": "CONFIRMED",
+  "review_counts": {
+   "CONFIRMED": 3,
+   "INCONCLUSIVE": 2,
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_02_s01",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-01",
+  "start_s": 16.0,
+  "end_s": 37.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "HEADS_TOGETHER",
+  "reason": "01 turns/leans to neighbour 02 from 16 s (covers mouth, both look at one paper at 30 s)",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "CONFIRMED",
+  "review_counts": {
+   "CONFIRMED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_03_s02",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-02",
+  "start_s": 15.0,
+  "end_s": 30.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "HEADS_TOGETHER",
+  "reason": "neighbour 01 leans onto seat 02's paper 16-30 s; 02 is the passive side (medium confidence)",
+  "source": [
+   "current"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "03_04_s07",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-07",
+  "start_s": 17.1,
+  "end_s": 35.83,
+  "label": "UNSURE",
+  "behaviour": "SUSTAINED_NEIGHBOR_ATTENTION",
+  "reason": "07 writes head-down; the leaning pair is in front (09/10); only a head-on-hand at 12 s",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "CONFIRMED",
+  "review_counts": {
+   "CONFIRMED": 2,
+   "REJECTED": 1
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_05_s30",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-30",
+  "start_s": 19.9,
+  "end_s": 23.83,
+  "label": "NORMAL",
+  "behaviour": "HEADS_TOGETHER",
+  "reason": "invigilator stands inside the ROI",
+  "source": [
+   "current"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "03_06_s09",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-09",
+  "start_s": 23.0,
+  "end_s": 37.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "09 and 10 heads together over one paper 23-37 s, paper passed at 30 s",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "TIE",
+  "review_counts": {
+   "CONFIRMED": 2,
+   "INCONCLUSIVE": 1,
+   "REJECTED": 2
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_07_s09",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-09",
+  "start_s": 23.0,
+  "end_s": 40.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "REPEATED_NEIGHBOR_GLANCE",
+  "reason": "09 looks at neighbour 10's paper, 10 smiles/looks back (24-37 s)",
+  "source": [
+   "current"
+  ],
+  "review_decision": "CONFIRMED",
+  "review_counts": {
+   "CONFIRMED": 7,
+   "REJECTED": 1
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_08_s30",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-30",
+  "start_s": 36.53,
+  "end_s": 39.03,
+  "label": "NORMAL",
+  "behaviour": "MULTI_PERSON_DWELL_NEAR_SEAT",
+  "reason": "invigilator stands inside the ROI",
+  "source": [
+   "current"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "03_09_s11",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-11",
+  "start_s": 22.0,
+  "end_s": 42.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "HEADS_TOGETHER",
+  "reason": "11 and neighbour 12 lean into each other's paper 22-42 s",
+  "source": [
+   "current",
+   "demo_final"
+  ],
+  "review_decision": "CONFIRMED",
+  "review_counts": {
+   "CONFIRMED": 7,
+   "INCONCLUSIVE": 1
+  },
+  "from_pipeline": true
+ },
+ {
+  "id": "03_10_s21",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-21",
+  "start_s": 42.57,
+  "end_s": 42.57,
+  "label": "NORMAL",
+  "behaviour": "SUSPICIOUS_POSTURE",
+  "reason": "0 s posture glitch while writing; back row, ROI partly covered by neighbour",
+  "source": [
+   "current"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": true
+ },
+ {
+  "id": "03_m01_s04",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-04",
+  "start_s": 16.0,
+  "end_s": 41.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "heads together / looking at neighbour 03's paper",
+  "reason": "bob-haired girl at 04 looks at 03's paper with heads touching 16-41 s; never flagged by the current pipeline",
+  "source": [
+   "visual_scan"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": false
+ },
+ {
+  "id": "03_m02_s05",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-05",
+  "start_s": 15.0,
+  "end_s": 45.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "neighbour leaning onto paper",
+  "reason": "06 leans onto 05's paper, 05 writes (passive side); proctors confirmed NEIGHBOR_ORIENTED_LEAN on 05 in earlier sessions",
+  "source": [
+   "visual_scan"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": false
+ },
+ {
+  "id": "03_m03_s06",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-06",
+  "start_s": 15.0,
+  "end_s": 45.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "looking at neighbour's paper, heads together",
+  "reason": "06 leans into 05's paper with heads touching from ~16 s to the end",
+  "source": [
+   "visual_scan"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": false
+ },
+ {
+  "id": "03_m04_s10",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-10",
+  "start_s": 22.0,
+  "end_s": 40.0,
+  "label": "SUSPICIOUS",
+  "behaviour": "looking at neighbour's paper / talking",
+  "reason": "10 pairs with 09: heads together 24-36 s, paper passed at 30 s, smiling and talking at 36-40 s",
+  "source": [
+   "visual_scan"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": false
+ },
+ {
+  "id": "03_m05_s08",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-08",
+  "start_s": 14.0,
+  "end_s": 23.0,
+  "label": "UNSURE",
+  "behaviour": "turning / talking to the girl in front",
+  "reason": "front girl turns around at 16 s, both talk; teacher is close, short",
+  "source": [
+   "visual_scan"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": false
+ },
+ {
+  "id": "03_m06_s12",
+  "room": "classroom-03",
+  "seat_code": "SEAT-CLASSROOM-03-12",
+  "start_s": 24.0,
+  "end_s": 42.0,
+  "label": "UNSURE",
+  "behaviour": "glancing at neighbour 11",
+  "reason": "mostly writing; glances left at 11 around 40 s; 11's side is the clear one",
+  "source": [
+   "visual_scan"
+  ],
+  "review_decision": null,
+  "review_counts": {},
+  "from_pipeline": false
+ }
+]

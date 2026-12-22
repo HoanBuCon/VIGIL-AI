@@ -13,7 +13,7 @@ The reachability analysis used these roots:
 - Product B web: `server.py` → `api.main` → `/demo` → `DemoRuntime`.
 - Product B CLI: `scripts/run_demo_video.py`, `run_demo_all_videos.py` → `classroom_monitor.demo.runner`.
 - Legacy public paths: `/inference`, `python -m classroom_monitor`, imports exported by `classroom_monitor/__init__.py`.
-- Tooling: `scripts/`, `classroom_training/`, evaluation and the test suite.
+- Tooling: `scripts/`, `archive/classroom_training/`, evaluation and the test suite.
 
 ## ACTIVE — retain
 
@@ -69,7 +69,7 @@ flowchart LR
 | `classroom_monitor/__main__.py` | Legacy command-line processor | direct module execution | demo runner scripts | No until deprecation | **Yes** |
 | `api/routes/inference.py` | Legacy REST inference | mounted under `/api` and `/api/v1` | `/demo` plus future common pipeline API | No until compatibility policy; currently broken | **Yes** |
 | `classroom_monitor/__init__.py` legacy exports | Public import compatibility | external/unknown, tests | explicit subpackages | No | **Yes** |
-| `eyes.py` | Earlier local compatibility entry/module | external/unknown | `main.py`/`exam_monitor` | Unknown | **Yes** |
+| `archive/eyes.py` | Earlier local compatibility entry/module | external/unknown | `main.py`/`exam_monitor` | Unknown | **Yes** |
 
 The legacy API is not merely old: `api/routes/inference.py` calls the present repository/session APIs with signatures that no longer exist. It should be disabled or clearly return a deprecation response until repaired.
 
@@ -84,7 +84,7 @@ The legacy API is not merely old: `api/routes/inference.py` calls the present re
 | `scripts/benchmark_10_20_rooms.py` | simulated multi-room load benchmark | direct script | not competition execution | No | Yes, label assumptions |
 | `scripts/run_head_orientation_ab_benchmark.py` | provider A/B evaluation | direct script | evaluation tooling | No | No |
 | diagnostic/calibration/GT scripts | one-off audits and benchmarks | direct execution/docs | support tooling | No | No |
-| `classroom_training/` | five-class semantic YOLO training/evaluation | direct scripts/notebook | feeds legacy model, not current pose/HPE | No | Yes, archive vs auxiliary research |
+| `archive/classroom_training/` | five-class semantic YOLO training/evaluation | direct scripts/notebook | feeds legacy model, not current pose/HPE | No | Yes, archive vs auxiliary research |
 
 ## TEST-ONLY OR EFFECTIVELY UNREFERENCED CANDIDATES
 
@@ -95,7 +95,7 @@ The legacy API is not merely old: `api/routes/inference.py` calls the present re
 | wrist velocity observation | Extracted/history maintained; no substantive pattern/risk consumer | Keep experimental or remove after roadmap decision | No | Yes |
 | `RealtimeManager._loop` | Declared but never assigned/read for scheduling | Use it correctly in P0 fix or remove | No, needed for likely fix | No |
 | legacy semantic labels in `ClassroomConfig` | Used only legacy detector/tracker | Move into `legacy` config namespace | No | Yes |
-| `eyes.py` | No internal active import identified | Archive after external entrypoint check | Unknown | Yes |
+| `archive/eyes.py` | No internal active import identified | Archive after external entrypoint check | Unknown | Yes |
 
 No source module was designated “safe to delete immediately” because several legacy objects are still package exports or callable entrypoints. The safe sequence is: announce deprecation → add telemetry/warnings → remove mounts/exports → wait one release/competition freeze → delete.
 
@@ -112,7 +112,7 @@ No source module was designated “safe to delete immediately” because several
 | `data/output_demo_v2/`, `optimization/`, `head_orientation_ab/`, `prototype_hardening/` | EXPERIMENT RESULTS | Run-specific | Keep only manifests/key results; archive bulky evidence |
 | `data/demo_runs/`, `evidence/`, `evidence_clips/`, `sessions/` | RUNTIME GENERATED | None across runs | Git-ignore/retention after preserving required fixtures |
 | `data/*.db` | RUNTIME GENERATED/SAMPLE STATE | Ambiguous | Decide one sanitized fixture or remove from Git; never ship personal data |
-| `reports/visualizations/` | GENERATED QA IMAGES | Dataset snapshot | Archive/LFS if still needed |
+| `archive/reports/visualizations/` | GENERATED QA IMAGES | Dataset snapshot | Archive/LFS if still needed |
 | `__pycache__/`, `*.pyc` | GENERATED CACHE | None | Safe cleanup candidate, but no deletion done |
 
 ## Documentation status map
@@ -121,15 +121,15 @@ No source module was designated “safe to delete immediately” because several
 |---|---|---|
 | `docs/VIGIL_AI_SRS_v2_ACTOR_CENTRIC_TEMPORAL.md` | CURRENT DESIGN INTENT | Useful contract, but code deviations remain |
 | `docs/ANNOTATION_GUIDELINE_v1.md` | CURRENT PRINCIPLE | Correct observable-ground-truth framing |
-| `docs/THRESHOLD_SOURCE_AUDIT.md` | CURRENT SUPPORTING AUDIT | Runtime still has precedence/default conflicts |
-| `docs/DATASET_707_AUDIT.md` | CURRENT STRATEGIC DATA AUDIT | Correctly separates semantic data from pose pipeline; leakage statement needs provenance validation |
-| `docs/CORE_PIPELINE_VERIFICATION.md` | PARTLY STALE | Correct for CLI concept, overstates unified runtime health |
-| `docs/FINAL_DEMO_EXECUTION_GUIDE.md` | STALE UNTIL P0 FIXES | Web runtime/evidence/realtime assumptions fail |
-| `docs/DEMO_RUNBOOK.md` | HISTORICAL/SUPERSEDED | Already labelled; performance claims not current |
-| `docs/CORE_OPTIMIZATION_REPORT.md` | HISTORICAL MIXED RESULTS | Contains both old 100% recall and later 1.37% precision/33.33% recall sections |
-| `docs/6DREPNET_REALTIME_HARDENING_REPORT.md` | HISTORICAL | 112-test/FPS snapshot, not current test or full runtime |
-| `reports/BAO_CAO_REVIEW_CODEBASE_TOAN_DIEN.md` | STALE/UNSUPPORTED | “Production-ready” and 120+ FPS projections exceed evidence |
-| `reports/BAO_CAO_RESEARCH_CODEBASE_REVIEW.md` | HISTORICAL | 32 tests, old architecture |
+| `docs/archive/THRESHOLD_SOURCE_AUDIT.md` | CURRENT SUPPORTING AUDIT | Runtime still has precedence/default conflicts |
+| `docs/archive/DATASET_707_AUDIT.md` | CURRENT STRATEGIC DATA AUDIT | Correctly separates semantic data from pose pipeline; leakage statement needs provenance validation |
+| `docs/archive/CORE_PIPELINE_VERIFICATION.md` | PARTLY STALE | Correct for CLI concept, overstates unified runtime health |
+| `docs/archive/FINAL_DEMO_EXECUTION_GUIDE.md` | STALE UNTIL P0 FIXES | Web runtime/evidence/realtime assumptions fail |
+| `docs/archive/DEMO_RUNBOOK.md` | HISTORICAL/SUPERSEDED | Already labelled; performance claims not current |
+| `docs/archive/CORE_OPTIMIZATION_REPORT.md` | HISTORICAL MIXED RESULTS | Contains both old 100% recall and later 1.37% precision/33.33% recall sections |
+| `docs/archive/6DREPNET_REALTIME_HARDENING_REPORT.md` | HISTORICAL | 112-test/FPS snapshot, not current test or full runtime |
+| `archive/reports/BAO_CAO_REVIEW_CODEBASE_TOAN_DIEN.md` | STALE/UNSUPPORTED | “Production-ready” and 120+ FPS projections exceed evidence |
+| `archive/reports/BAO_CAO_RESEARCH_CODEBASE_REVIEW.md` | HISTORICAL | 32 tests, old architecture |
 | `README.md` | DEAD/UNSUITABLE DOCUMENTATION | Does not describe or launch VIGIL |
 
 ## Deprecation decision checklist

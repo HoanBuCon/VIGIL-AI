@@ -32,6 +32,20 @@ SHOULDER_KEYPOINT_CONF = 0.3
 # Two boxes whose shoulder midpoints are closer than this fraction of the
 # shoulder width are the same person
 DUPLICATE_SHOULDER_RATIO = 0.35
+# A person is matched to a seat by the head only when their box is at most
+# this many times the ROI's height (a seated student, not a standing adult)
+HEAD_FALLBACK_MAX_HEIGHT_RATIO = 2.5
+# A teacher or invigilator cannot be told from a seated student by the pose
+# (seated students in the front rows show their legs as well), but they do not
+# stay: a seated student's spot is occupied for nearly all of the recent
+# window, a standing adult's only while they stop there.  The window must be
+# long enough that someone standing at a desk for a while is still the exception.
+STAFF_RESIDENCY_WINDOW_MS = 30000.0
+# Two people whose shoulders differ by at least this many shoulder widths in
+# height in the image, and by at most ROW_MAX_SIDEWAYS sideways, are in
+# different rows, one behind the other
+ROW_MIN_SHOULDER_OFFSET = 0.4
+ROW_MAX_SIDEWAYS = 1.25
 
 
 class SeatState:
@@ -180,6 +194,9 @@ class SeatOccupancy:
     established_person_count: Optional[int] = None
     count_history: Deque[Tuple[float, int]] = field(default_factory=deque)
     last_primary_bbox: Optional[Tuple[int, int, int, int]] = None
+    # The seat's only person has not been at their spot for most of the recent
+    # window (staff walking through, or a student whose detection flickers).
+    passing_by: bool = False
 
     @property
     def expected_person_count(self) -> int:
@@ -215,7 +232,7 @@ class SeatManager:
         self.seats: Dict[str, SeatDefinition] = {}
         self.occupancies: Dict[str, SeatOccupancy] = {}
         # People walking between the rows (teacher, proctor) are not seat occupants
-        self.residency = ResidencyMap()
+        self.residency = ResidencyMap(window_ms=STAFF_RESIDENCY_WINDOW_MS)
 
     def load_seats(self, seat_defs: List[SeatDefinition] | List[Dict[str, Any]]) -> None:
         """Load or update seat definitions."""
@@ -345,7 +362,23 @@ class SeatManager:
                 self._anchor(det), frame_w=frame_w, frame_h=frame_h
             )
 
-            # Fallback to centroid if the torso anchor did not match
+            # Far rows are often calibrated around the head and shoulders, so
+            # the torso point can fall just below a small ROI: try the head.
+            # A standing adult (teacher) whose head passes a far ROI is not its
+            # student: their box is many times taller than that seat.
+            if not matched_seat_code:
+                head = self._head_point(det)
+                if head is not None:
+                    head_seat = self._best_seat_for_point(
+                        head, frame_w=frame_w, frame_h=frame_h
+                    )
+                    if head_seat is not None:
+                        roi = self.seats[head_seat].polygon_for_frame(frame_w=frame_w, frame_h=frame_h)
+                        roi_height = float(np.ptp(roi[:, 1])) if len(roi) else 0.0
+                        if roi_height > 0 and (y2 - y1) <= HEAD_FALLBACK_MAX_HEIGHT_RATIO * roi_height:
+                            matched_seat_code = head_seat
+
+            # Fallback to centroid if neither anchor matched
             if not matched_seat_code:
                 matched_seat_code = self._best_seat_for_point(
                     centroid, frame_w=frame_w, frame_h=frame_h
@@ -366,13 +399,34 @@ class SeatManager:
                 unmapped.extend(d for d in occ.candidate_detections if id(d) in passers_by)
                 occ.candidate_detections = residents
 
+        # A head or arm that overlaps the ROI is not a person sitting in it.  Where
+        # a seat has someone whose shoulders are inside, anyone else whose
+        # shoulders are outside is a neighbour leaning in or a passer-by.
+        for occ in self.occupancies.values():
+            if len(occ.candidate_detections) < 2:
+                continue
+            seated = [d for d in occ.candidate_detections
+                      if self._shoulders_inside(occ.seat, d, frame_w=frame_w, frame_h=frame_h)]
+            if seated and len(seated) < len(occ.candidate_detections):
+                seated_ids = {id(d) for d in seated}
+                unmapped.extend(d for d in occ.candidate_detections if id(d) not in seated_ids)
+                occ.candidate_detections = seated
+
         # Step 2: Update Occupancy states and resolve multiple-person situations
         mapped_results: Dict[str, Optional[Detection]] = {}
 
         for seat_code, occ in self.occupancies.items():
+            if len(occ.candidate_detections) > 1:
+                # A student of the next row seen over the seat's own student is not a second person at this desk
+                lead = self._select_primary(occ, occ.candidate_detections, frame_w=frame_w, frame_h=frame_h)
+                occ.candidate_detections = [
+                    d for d in occ.candidate_detections if d is lead or not self._in_other_row(lead, d)
+                ]
             candidates = occ.candidate_detections
             occ.person_count = len(candidates)
             self._update_person_baseline(occ, len(candidates), timestamp_ms)
+
+            occ.passing_by = bool(candidates) and all(id(d) in passers_by for d in candidates)
 
             if len(candidates) == 1:
                 # Single candidate in seat -> OCCUPIED
@@ -437,6 +491,43 @@ class SeatManager:
         return (x, y, float(np.hypot(left[0] - right[0], left[1] - right[1])))
 
     @classmethod
+    def _in_other_row(cls, lead: Detection, other: Detection) -> bool:
+        """True when ``other`` and ``lead`` are one behind the other, not at one desk.
+
+        Seen from the front and above, a student farther back has their shoulders
+        clearly higher in the image than the one in front and is largely hidden by
+        them.  Which of the two is the seat's own is not told by the geometry (the
+        detections swap places from frame to frame), so only one of them is counted;
+        a second person at the same desk shares the shoulder line.
+        """
+        a, b = cls._shoulders(lead), cls._shoulders(other)
+        if a is None or b is None:
+            return False
+        scale = max((a[2] + b[2]) / 2.0, 1.0)
+        return abs(b[1] - a[1]) >= ROW_MIN_SHOULDER_OFFSET * scale and abs(b[0] - a[0]) <= ROW_MAX_SIDEWAYS * scale
+
+    @classmethod
+    def _shoulders_inside(
+        cls,
+        seat: SeatDefinition,
+        det: Detection,
+        *,
+        frame_w: Optional[int] = None,
+        frame_h: Optional[int] = None,
+    ) -> bool:
+        """True when the shoulder midpoint lies inside the seat ROI.
+
+        Without both shoulders there is no evidence against the person, so they
+        count as inside.
+        """
+        shoulders = cls._shoulders(det)
+        if shoulders is None:
+            return True
+        return cls._point_match_score(
+            seat, (shoulders[0], shoulders[1]), frame_w=frame_w, frame_h=frame_h
+        ) is not None
+
+    @classmethod
     def _anchor(cls, det: Detection) -> Tuple[float, float]:
         """Point on the upper torso, just below the shoulders.
 
@@ -451,6 +542,22 @@ class SeatManager:
             return ((x1 + x2) / 2.0, float(y2) - (y2 - y1) * 0.15)
         x, y, width = shoulders
         return (x, y + 0.5 * max(width, 1.0))
+
+    @staticmethod
+    def _head_point(det: Detection) -> Optional[Tuple[float, float]]:
+        """Centre of the visible face keypoints (nose, eyes, ears) inside the box."""
+        kps = det.keypoints
+        if kps is None or len(kps) < 5 or kps.shape[-1] < 3:
+            return None
+        visible = [kp for kp in kps[:5] if kp[2] >= SHOULDER_KEYPOINT_CONF]
+        if not visible:
+            return None
+        x = float(np.mean([kp[0] for kp in visible]))
+        y = float(np.mean([kp[1] for kp in visible]))
+        x1, y1, x2, y2 = det.bbox
+        if not (x1 <= x <= x2 and y1 <= y <= y2):
+            return None
+        return (x, y)
 
     @classmethod
     def _track_point(cls, det: Detection) -> Tuple[float, float, float]:

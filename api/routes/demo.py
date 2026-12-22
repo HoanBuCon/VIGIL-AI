@@ -13,6 +13,7 @@ Endpoints for:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import secrets
 from pathlib import Path
@@ -24,29 +25,33 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from api.dependencies import get_db
+from api.auth import actor_name, current_user, writes_need
 from api.realtime import realtime_manager
 from classroom_monitor.demo.paths import demo_final_root, demo_runs_root, replay_package_dir
-from classroom_monitor.demo.config import DEFAULT_PRESET, DEMO_PRESETS, get_demo_config
-from classroom_monitor.demo.runtime import DemoMode, DemoRuntime, DemoState
+from classroom_monitor.demo.config import DEFAULT_PRESET, DEMO_PRESETS, config_for, get_demo_config, is_live_source
+from classroom_monitor.demo.runtime import DemoMode, DemoRuntime, DemoState, max_live_rooms
 from classroom_monitor.demo.seating import CalibrationMismatchError, build_scene_seating
 from classroom_monitor.async_evidence_writer import compute_file_sha256
 from classroom_monitor.contracts import HashStatus
 from classroom_monitor.evidence_playback import PlaybackUnavailable, ensure_browser_playback
 from storage.db_models import DetectionEvent
-from storage.review_service import ReviewCommand, ReviewTargetMissing, submit_event_review
+from storage.review_service import ReviewCommand, ReviewTargetMissing, SessionClosed, submit_event_review
 
 logger = logging.getLogger("DemoRouter")
-router = APIRouter(prefix="/demo", tags=["Competition Demo Engine"])
+router = APIRouter(prefix="/demo", tags=["Competition Demo Engine"], dependencies=[Depends(writes_need("PROCTOR"))])
 
 
 class DemoStartRequest(BaseModel):
     preset: str = Field(DEFAULT_PRESET, description="Demo preset name (see GET /api/v1/demo/presets)")
+    room: Optional[str] = Field(None, description="A room code from the database: its calibrated camera is "
+                                                  "analysed live (RTSP, device or file); overrides preset")
     mode: str = Field("LIVE", description="Execution mode: 'LIVE' or 'REPLAY'")
     debug_overlay: bool = Field(False, description="Render advanced developer overlay")
     behavior_labels: Optional[bool] = Field(None, description="Show display-only behaviour tags on the stream")
     show_window: bool = Field(False, description="Open local OpenCV GUI window")
     max_frames: Optional[int] = Field(None, description="Max frames to process (for quick validation)")
-    stride: int = Field(1, description="Frame subsampling stride")
+    stride: Optional[int] = Field(None, ge=1, description="Analyse every n-th frame; empty = as many frames as this "
+                                                         "machine can while staying live (no fixed rate)")
     allow_mock: bool = Field(False, description="Explicitly allow visibly-labelled synthetic pose inference")
 
 
@@ -58,12 +63,42 @@ class HumanReviewRequest(BaseModel):
 
 
 def _calibration_state(preset: str) -> Dict[str, Any]:
-    """Seat ROIs saved on the calibration page for the preset's room."""
+    """Seat ROIs saved on the calibration page for the preset's (or room's) room."""
     try:
-        seating = build_scene_seating(get_demo_config(preset))
+        seating = build_scene_seating(config_for(preset))
         return {"calibrated": True, "seat_count": len(seating.seat_defs), "error": None}
-    except CalibrationMismatchError as exc:
+    except (CalibrationMismatchError, LookupError) as exc:
         return {"calibrated": False, "seat_count": 0, "error": str(exc)}
+
+
+@router.get("/rooms")
+def list_live_rooms(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Rooms that can be analysed live (demo videos and rooms with a camera) and what each is doing."""
+    from storage.db_models import Camera, ExamRoom, SeatROI
+
+    runtimes = DemoRuntime.all_rooms()
+    rooms: List[Dict[str, Any]] = []
+    preset_rooms = {p["room_code"]: name for name, p in DEMO_PRESETS.items()}
+    for room in db.query(ExamRoom).order_by(ExamRoom.room_code).all():
+        if not room.room_code:
+            continue
+        cameras = [c for c in db.query(Camera).filter(Camera.room_id == room.id).all() if c.enabled is not False]
+        seats = db.query(SeatROI).filter(SeatROI.room_id == room.id, SeatROI.enabled == True).count()  # noqa: E712
+        preset = preset_rooms.get(room.room_code)
+        if not preset and not cameras:
+            continue
+        live = any(is_live_source(c.rtsp_url_protected or c.source_uri) for c in cameras)
+        runtime = runtimes.get(room.room_code.upper())
+        rooms.append({
+            "room_code": room.room_code,
+            "name": room.name,
+            "preset": preset,
+            "start_key": preset or room.room_code,
+            "source_kind": "CAMERA" if (live and not preset) else "FILE",
+            "seats": seats,
+            "status": runtime.get_status() if runtime is not None else None,
+        })
+    return {"max_live_rooms": max_live_rooms(), "active": DemoRuntime.active_rooms(), "rooms": rooms}
 
 
 @router.get("/presets")
@@ -97,15 +132,76 @@ def list_presets() -> List[Dict[str, Any]]:
     return presets
 
 
+def _known_preset(preset: str) -> str:
+    name = preset.lower().strip()
+    if name not in DEMO_PRESETS:
+        raise HTTPException(status_code=404, detail=f"Unknown preset '{preset}'")
+    return name
+
+
+@router.get("/presets/{preset}/source")
+def preset_source_video(preset: str):
+    """The preset's original camera video (browser-playable H.264), for the video wall."""
+    name = _known_preset(preset)
+    path = Path(DEMO_PRESETS[name].get("video_path", ""))
+    if not path.is_file() or path.suffix.lower() != ".mp4":
+        raise HTTPException(status_code=404, detail="Source video not found")
+    return FileResponse(str(path), media_type="video/mp4")
+
+
+@router.get("/presets/{preset}/incidents")
+def preset_replay_incidents(preset: str) -> Dict[str, Any]:
+    """Incidents of the preset's replay package with the student's box, for overlays.
+
+    ``behavior_start_ms`` is when the behaviour began (shown as suspicious),
+    ``flagged_ms`` when the incident was raised, ``last_seen_ms`` its last
+    occurrence.  Boxes are in source-frame pixels (``frame_size``).
+    """
+    name = _known_preset(preset)
+    events_path = replay_package_dir(name) / "events.json"
+    if not events_path.is_file():
+        return {"preset": name, "available": False, "frame_size": None, "incidents": []}
+    try:
+        raw = json.loads(events_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=f"Replay package unreadable: {exc}") from exc
+    incidents = []
+    frame_size = None
+    for event in raw if isinstance(raw, list) else []:
+        meta = event.get("metadata") if isinstance(event.get("metadata"), dict) else {}
+        focus = meta.get("focus") or {}
+        box = focus.get("person_bbox")
+        if not box and focus.get("seat_polygon"):
+            xs = [p[0] for p in focus["seat_polygon"]]
+            ys = [p[1] for p in focus["seat_polygon"]]
+            box = [min(xs), min(ys), max(xs), max(ys)]
+        if not box:
+            continue
+        frame_size = frame_size or focus.get("frame_size")
+        flagged = float(event.get("first_seen_ms") or event.get("timestamp_ms") or 0.0)
+        incidents.append({
+            "event_id": event.get("event_id"),
+            "seat_code": event.get("seat_code"),
+            "pattern": meta.get("primary_pattern") or event.get("title"),
+            "severity": event.get("severity"),
+            "risk": event.get("peak_risk_score") or meta.get("risk_score"),
+            "behavior_start_ms": float(event.get("behavior_start_ms") or flagged),
+            "flagged_ms": flagged,
+            "last_seen_ms": float(event.get("last_seen_ms") or flagged),
+            "bbox": [float(v) for v in box],
+        })
+    return {"preset": name, "available": True, "frame_size": frame_size, "incidents": incidents}
+
+
 class OverlayRequest(BaseModel):
     behavior_labels: Optional[bool] = Field(None, description="Show display-only behaviour tags (no effect on scoring)")
     debug_overlay: Optional[bool] = Field(None, description="Show the developer overlay (skeletons, ROIs, telemetry)")
 
 
 @router.post("/overlay")
-def set_overlay(payload: OverlayRequest) -> Dict[str, Any]:
+def set_overlay(payload: OverlayRequest, room: Optional[str] = None) -> Dict[str, Any]:
     """Toggle display-only overlays on the live stream while a run is in progress."""
-    return DemoRuntime.get_instance().set_overlay(
+    return DemoRuntime.get_instance(room).set_overlay(
         behavior_labels=payload.behavior_labels, debug_overlay=payload.debug_overlay
     )
 
@@ -113,12 +209,16 @@ def set_overlay(payload: OverlayRequest) -> Dict[str, Any]:
 @router.post("/start")
 def start_demo(payload: DemoStartRequest) -> Dict[str, Any]:
     """Start video analysis in LIVE AI ANALYSIS or RECORDED ANALYSIS REPLAY mode."""
-    preset_clean = payload.preset.lower().strip()
-    if preset_clean not in DEMO_PRESETS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unknown preset '{payload.preset}'. Available: {list(DEMO_PRESETS.keys())}",
-        )
+    preset_clean = (payload.room or payload.preset).strip()
+    if preset_clean.lower() in DEMO_PRESETS:
+        preset_clean = preset_clean.lower()
+    else:
+        try:
+            config_for(preset_clean)
+        except LookupError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=400, detail=f"Unknown preset or room '{preset_clean}': {exc}") from exc
 
     mode_clean = payload.mode.upper().strip()
     if mode_clean not in (DemoMode.LIVE.value, DemoMode.REPLAY.value):
@@ -132,7 +232,7 @@ def start_demo(payload: DemoStartRequest) -> Dict[str, Any]:
         if not calibration["calibrated"]:
             raise HTTPException(status_code=409, detail=calibration["error"])
 
-    runtime = DemoRuntime.get_instance()
+    runtime = DemoRuntime.get_instance(preset_clean)
     if payload.behavior_labels is not None:
         runtime.set_behavior_labels(payload.behavior_labels)
     try:
@@ -158,51 +258,51 @@ def start_demo(payload: DemoStartRequest) -> Dict[str, Any]:
 
 
 @router.post("/pause")
-def pause_demo() -> Dict[str, Any]:
-    """Pause current demo processing."""
-    runtime = DemoRuntime.get_instance()
+def pause_demo(room: Optional[str] = None) -> Dict[str, Any]:
+    """Pause current demo processing. ``room``: which room (default: the most recently started)."""
+    runtime = DemoRuntime.get_instance(room)
     res = runtime.pause()
     realtime_manager.broadcast_threadsafe({"type": "DEMO_STATUS", "status": res})
     return res
 
 
 @router.post("/resume")
-def resume_demo() -> Dict[str, Any]:
-    """Resume paused demo processing."""
-    runtime = DemoRuntime.get_instance()
+def resume_demo(room: Optional[str] = None) -> Dict[str, Any]:
+    """Resume paused demo processing. ``room``: which room (default: the most recently started)."""
+    runtime = DemoRuntime.get_instance(room)
     res = runtime.resume()
     realtime_manager.broadcast_threadsafe({"type": "DEMO_STATUS", "status": res})
     return res
 
 
 @router.post("/stop")
-def stop_demo() -> Dict[str, Any]:
-    """Stop active demo processing."""
-    runtime = DemoRuntime.get_instance()
+def stop_demo(room: Optional[str] = None) -> Dict[str, Any]:
+    """Stop active demo processing. ``room``: which room (default: the most recently started)."""
+    runtime = DemoRuntime.get_instance(room)
     res = runtime.stop()
     realtime_manager.broadcast_threadsafe({"type": "DEMO_STATUS", "status": res})
     return res
 
 
 @router.post("/reset")
-def reset_demo() -> Dict[str, Any]:
-    """Reset demo runtime state and clear active review queue."""
-    runtime = DemoRuntime.get_instance()
+def reset_demo(room: Optional[str] = None) -> Dict[str, Any]:
+    """Reset demo runtime state and clear active review queue. ``room``: which room (default: the most recently started)."""
+    runtime = DemoRuntime.get_instance(room)
     res = runtime.reset()
     realtime_manager.broadcast_threadsafe({"type": "DEMO_STATUS", "status": res})
     return res
 
 
 @router.get("/status")
-def get_demo_status() -> Dict[str, Any]:
-    """Retrieve realtime processing telemetry, speed, FPS, and incident metrics."""
-    return DemoRuntime.get_instance().get_status()
+def get_demo_status(room: Optional[str] = None) -> Dict[str, Any]:
+    """Retrieve realtime processing telemetry, speed, FPS, and incident metrics (of ``room``)."""
+    return DemoRuntime.get_instance(room).get_status()
 
 
 @router.get("/events")
-def get_demo_events() -> List[Dict[str, Any]]:
-    """Retrieve all review incidents emitted during the current demo session."""
-    return DemoRuntime.get_instance().get_events()
+def get_demo_events(room: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieve all review incidents emitted during the current run (of ``room``)."""
+    return DemoRuntime.get_instance(room).get_events()
 
 
 @router.get("/events/{event_id}")
@@ -253,18 +353,20 @@ def review_demo_event(
     event_id: str,
     payload: HumanReviewRequest,
     db: Session = Depends(get_db),
+    user=Depends(current_user),
 ) -> Dict[str, Any]:
     """Record human proctor decision (CONFIRMED / REJECTED / INCONCLUSIVE) on an incident."""
     decision_clean = payload.decision.upper().strip()
     if decision_clean not in ("CONFIRMED", "REJECTED", "INCONCLUSIVE"):
         raise HTTPException(status_code=400, detail="Decision must be 'CONFIRMED', 'REJECTED', or 'INCONCLUSIVE'")
 
+    reviewer = actor_name(user, payload.reviewer_id)
     try:
         submit_event_review(
             db,
             ReviewCommand(
                 event_id=event_id,
-                reviewer_id=payload.reviewer_id or "Proctor",
+                reviewer_id=reviewer,
                 decision=decision_clean,
                 reason_code=payload.reason_code,
                 note=payload.notes or "",
@@ -275,6 +377,8 @@ def review_demo_event(
             status_code=409,
             detail="Review incident is not durable; decision was not accepted",
         ) from exc
+    except SessionClosed as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     runtime = DemoRuntime.get_instance()
     ev_dict = runtime.get_event(event_id)
@@ -283,7 +387,7 @@ def review_demo_event(
         ev_dict["review_decision"] = decision_clean
         ev_dict["decision_reason"] = payload.reason_code
         ev_dict["reviewer_notes"] = payload.notes
-        ev_dict["reviewer_id"] = payload.reviewer_id
+        ev_dict["reviewer_id"] = reviewer
 
     # Broadcast decision to all connected clients
     realtime_manager.broadcast_threadsafe({
@@ -308,9 +412,9 @@ def review_demo_event(
 # -----------------------------------------------------------------------------
 
 @router.get("/stream")
-async def mjpeg_stream_endpoint():
-    """High-performance multipart MJPEG stream from the SRS v2 renderer."""
-    runtime = DemoRuntime.get_instance()
+async def mjpeg_stream_endpoint(room: Optional[str] = None):
+    """High-performance multipart MJPEG stream from the SRS v2 renderer (of ``room``)."""
+    runtime = DemoRuntime.get_instance(room)
 
     async def frame_generator():
         try:
@@ -342,10 +446,82 @@ def _contained_persisted_evidence(path_value: Optional[str], extensions: set[str
     candidate = Path(path_value).resolve()
     if candidate.suffix.lower() not in extensions or not candidate.is_file():
         return None
-    roots = [demo_runs_root().resolve(), demo_final_root().resolve()]
+    from storage.one_service import one_evidence_root
+
+    roots = [demo_runs_root().resolve(), demo_final_root().resolve(), one_evidence_root()]
     if not any(root == candidate.parent or root in candidate.parents for root in roots):
         return None
     return candidate
+
+
+CLIP_PRE_ROLL_MS = 5000.0  # both products start an evidence clip ~5 s before the signal
+TRACE_WINDOW_MS = 14000.0
+
+
+@router.get("/events/{event_id}/trace")
+def get_event_trace(event_id: str, db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """What the analysis saw on each frame of the incident's clip (Review debug overlay).
+
+    ``t`` of every record is in clip time (ms from the clip's first frame).  ``kind`` is
+    ``boxes`` (Classroom person boxes with their seat) or ``gaze`` (VIGIL One face and gaze).
+    """
+    from storage import analysis_trace
+    from storage.db_models import ExamSession
+    from storage.exam_workflow import session_artifact_dir
+
+    event = db.query(DetectionEvent).filter(DetectionEvent.event_id == event_id).first()
+    if event is None:
+        raise HTTPException(status_code=404, detail="Review incident not found")
+    try:
+        meta = json.loads(event.incident_metadata_json or "{}")
+    except (TypeError, ValueError):
+        meta = {}
+    focus = meta.get("focus") or {}
+    one = event.source_product == "VIGIL_ONE"
+    if one:
+        from storage.one_analysis import trace_path
+
+        paths = [trace_path(event.session_id)]
+    else:
+        paths = []
+        evidence = event.evidence
+        clip = (evidence.video_path or evidence.file_path) if evidence else None
+        if clip:
+            paths += [Path(clip).parent.parent / analysis_trace.CLASSROOM_TRACE_FILE,
+                      Path(clip).parent / analysis_trace.CLASSROOM_TRACE_FILE]
+        session = db.get(ExamSession, event.session_id)
+        artifacts = session_artifact_dir(db, session) if session is not None else None
+        if artifacts is not None:
+            paths.append(Path(artifacts) / analysis_trace.CLASSROOM_TRACE_FILE)
+    path = next((p for p in paths if p.is_file()), None)
+    clip_start = meta.get("clip_start_ms")
+    if clip_start is None:
+        # Incidents from before clip_start_ms was stored: the clip was cut around the moment the
+        # signal was raised -- VIGIL One raises it when the behaviour has lasted (last_seen_ms),
+        # Classroom when the incident is flagged (first_seen_ms)
+        seen = meta.get("last_seen_ms" if one else "first_seen_ms")
+        clip_start = max(0.0, float(seen) - CLIP_PRE_ROLL_MS) if seen is not None else None
+    records: List[Dict[str, Any]] = []
+    if path is not None and clip_start is not None:
+        start = float(clip_start)
+        for record in analysis_trace.read_window(path, start - 200.0, start + TRACE_WINDOW_MS):
+            record["t"] = round(record["t"] - start, 1)
+            records.append(record)
+    frame_size = focus.get("frame_size")
+    if frame_size is None and one and records:
+        frame_size = [records[0].get("w"), records[0].get("h")]
+    return {
+        "event_id": event_id,
+        "kind": "gaze" if one else "boxes",
+        "available": bool(records),
+        "reason": None if records else ("no trace for this incident (recorded before tracing, or not analysed live)"
+                                        if path is None or clip_start is None else "no frames in the clip window"),
+        "clip_start_ms": clip_start,
+        "frame_size": frame_size,
+        "subject": event.subject_ref,
+        "focus": focus or None,
+        "records": records,
+    }
 
 
 @router.get("/events/{event_id}/evidence/snapshot")

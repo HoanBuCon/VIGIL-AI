@@ -116,6 +116,7 @@ class TemporalEpisodeEngine:
         pitch_down_activation_deg: float = 20.0,
         head_offset_activation: float = 0.20,
         head_offset_release: float = 0.10,
+        yaw_pitch_gate_deg: float = 40.0,
     ):
         self.min_persistence_ms = min_persistence_ms
         self.release_hysteresis_ms = release_hysteresis_ms
@@ -125,6 +126,11 @@ class TemporalEpisodeEngine:
         self.lean_activation_deg = lean_activation_deg
         self.lean_release_deg = lean_release_deg
         self.pitch_down_activation_deg = pitch_down_activation_deg
+        # With the head bent this far down (writing, reading) the face points at
+        # the desk and the head-pose yaw is ill-conditioned: it swings between
+        # extremes for a head that is not turning at all.  Beyond this pitch the
+        # yaw is treated as unknown rather than as a turn toward a neighbour.
+        self.yaw_pitch_gate_deg = yaw_pitch_gate_deg
         # Head offset thresholds are in shoulder widths
         self.head_offset_activation = head_offset_activation
         self.head_offset_release = head_offset_release
@@ -204,9 +210,23 @@ class TemporalEpisodeEngine:
         if not seat_id:
             return []
 
+        pitch_obs = obs_map.get(ObservationType.HEAD_PITCH_RELATIVE_DOWN.value)
+        is_pitch_missing = (pitch_obs is None or pitch_obs.value is None)
+        pitch = (
+            self._apply_median_smoothing(
+                seat_id, "pitch", float(pitch_obs.value), timestamp_ms, sample_ts=(pitch_obs.metadata or {}).get("sample_ts")
+            )
+            if not is_pitch_missing
+            else None
+        )
+
         # 1. Evaluate Head Turn Left / Right
         head_yaw_obs = obs_map.get(ObservationType.HEAD_YAW_RELATIVE.value)
-        is_yaw_missing = (head_yaw_obs is None or head_yaw_obs.value is None)
+        is_yaw_missing = (
+            head_yaw_obs is None
+            or head_yaw_obs.value is None
+            or (pitch is not None and pitch >= self.yaw_pitch_gate_deg)
+        )
 
         if not is_yaw_missing:
             raw_yaw = float(head_yaw_obs.value)
@@ -279,14 +299,7 @@ class TemporalEpisodeEngine:
                 active_episodes.append(ep_right)
 
         # 2. Evaluate Head Pitch Down (Contextual Observation Episode)
-        pitch_obs = obs_map.get(ObservationType.HEAD_PITCH_RELATIVE_DOWN.value)
-        is_pitch_missing = (pitch_obs is None or pitch_obs.value is None)
-
         if not is_pitch_missing:
-            raw_pitch = float(pitch_obs.value)
-            pitch = self._apply_median_smoothing(
-                seat_id, "pitch", raw_pitch, timestamp_ms, sample_ts=(pitch_obs.metadata or {}).get("sample_ts")
-            )
             is_down = pitch >= self.pitch_down_activation_deg
             is_released = pitch < (self.pitch_down_activation_deg - 8.0)
             ep_pitch = self._update_channel(

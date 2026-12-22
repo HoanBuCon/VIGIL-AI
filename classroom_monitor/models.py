@@ -108,7 +108,7 @@ class ContextSignal:
 
 @dataclass
 class ClassroomEvent:
-    """Verified suspicious or cheating behavioral event emitted by EventEngine."""
+    """Verified suspicious or cheating behavioral event emitted by the SRS v2 pipeline."""
 
     event_id: str
     track_id: int

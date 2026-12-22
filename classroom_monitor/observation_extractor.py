@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from classroom_monitor.head_pose_provider import HeadOrientationEstimate, HeadOrientationProvider, PoseHeuristicHeadOrientationProvider
+from classroom_monitor.head_pose import HeadOrientationEstimate, HeadOrientationProvider, PoseHeuristicHeadOrientationProvider
 from classroom_monitor.models import Detection
 from classroom_monitor.scene_context import CapabilityStatus, DeskGeometry, SeatContext
 

@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 
 from classroom_monitor.detector import Detection
-from classroom_monitor.head_pose_provider import (
+from classroom_monitor.head_pose import (
     HeadCropExtractor,
     HeadOrientationEstimate,
     HeadOrientationProvider,

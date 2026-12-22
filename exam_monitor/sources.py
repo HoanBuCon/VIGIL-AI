@@ -33,14 +33,57 @@ class FrameSource:
 class CameraSource(FrameSource):
     label = "Camera trực tiếp"
 
+    # Other cameras tried when the chosen one gives no picture
+    MAX_INDEX = 3
+    # A frame darker than this on average is "no picture" (a covered lens in a dark room is still brighter)
+    BLACK_LEVEL = 2.0
+
     def __init__(self, index: int = 0):
-        self.capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
-        if not self.capture.isOpened():
-            self.capture.release()
-            self.capture = cv2.VideoCapture(index)
-        self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-        self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-        self.capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        """The camera ``index``, or else the first camera that gives a picture.
+
+        Some laptops list a software camera before the webcam (e.g. "BYOM-Media" as DirectShow
+        camera 0) that opens fine but only sends black frames; the same webcam can also have
+        another number in DirectShow than in Media Foundation. So each (number, backend) is
+        tried until one sends a frame that is not black.
+        """
+        others = [i for i in range(self.MAX_INDEX) if i != index]
+        # DirectShow first (the app's usual backend), then Media Foundation
+        attempts = [(i, cv2.CAP_DSHOW) for i in [index, *others]] + [(i, cv2.CAP_MSMF) for i in [index, *others]]
+        self.capture = None
+        self.index = index
+        for cam, backend in attempts:
+            capture = cv2.VideoCapture(cam, backend)
+            if capture.isOpened():
+                self._configure(capture)
+                try:
+                    if self._has_picture(capture):
+                        self.capture, self.index = capture, cam
+                        break
+                except cv2.error:  # e.g. a backend that cannot take the requested size
+                    pass
+            capture.release()
+        if self.capture is None:  # nothing gave a picture: keep the old behaviour so the check shows it
+            self.capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
+            if not self.capture.isOpened():
+                self.capture.release()
+                self.capture = cv2.VideoCapture(index)
+            self._configure(self.capture)
+
+    @staticmethod
+    def _configure(capture) -> None:
+        capture.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+        capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+        capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+
+    @classmethod
+    def _has_picture(cls, capture, timeout: float = 2.0) -> bool:
+        """True when the camera sends a frame that is not (nearly) all black within ``timeout`` seconds."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            ok, frame = capture.read()
+            if ok and frame is not None and frame.size and float(frame.mean()) > cls.BLACK_LEVEL:
+                return True
+        return False
 
     def read(self) -> tuple[bool, np.ndarray | None]:
         ok, frame = self.capture.read()

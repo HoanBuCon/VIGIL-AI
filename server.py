@@ -17,7 +17,8 @@ import sys
 
 import uvicorn
 
-from storage.database import SessionLocal, init_db
+from storage.database import DATABASE_URL, SessionLocal, init_db
+from storage.demo_rename import migrate_demo_names
 from storage.db_models import Camera, ExamRoom, ExamSession, ExamSite
 
 logging.basicConfig(
@@ -90,12 +91,20 @@ def ensure_calibration_sources(db) -> None:
         camera.enabled = True
         camera.status = "online" if os.path.isfile(spec["source_uri"]) else "error"
     db.commit()
+    # Cameras duplicated by older tools (same room, same name) become one; paths use "/"
+    from storage.maintenance import merge_duplicate_cameras
+
+    result = merge_duplicate_cameras(db)
+    if result["merged"] or result["normalised"]:
+        logger.info("Cameras: merged %d duplicate(s), normalised %d path(s)", result["merged"], result["normalised"])
 
 
 def seed_initial_demo_data() -> None:
     """Pre-populate sample campus and classroom records if database is fresh."""
     db = SessionLocal()
     try:
+        # Must precede ensure_calibration_sources (see storage.demo_rename)
+        migrate_demo_names(db, DATABASE_URL)
         site_count = db.query(ExamSite).count()
         if site_count == 0:
             logger.info("Database is empty. Populating default demonstration sites & rooms...")
@@ -221,6 +230,33 @@ def _open_browser_when_ready(url: str, port: int) -> None:
     threading.Thread(target=wait_and_open, daemon=True).start()
 
 
+def cleanup_test_data(confirm: bool) -> None:
+    """Preview, or with confirm=True delete, rooms that have no Seat ROIs."""
+    from classroom_monitor.demo.config import DEMO_PRESETS
+    from storage.database import DATABASE_URL, SessionLocal
+    from storage.maintenance import apply_cleanup, backup_sqlite, plan_test_room_cleanup
+
+    init_db()
+    db = SessionLocal()
+    try:
+        plan = plan_test_room_cleanup(db, keep_room_codes=[p["room_code"] for p in DEMO_PRESETS.values()])
+        print(plan.summary())
+        if not plan.rooms:
+            print("Nothing to clean up.")
+            return
+        if not confirm:
+            print()
+            print("Preview only. Run again with --yes to delete these records (a backup is made first).")
+            return
+        backup = backup_sqlite(DATABASE_URL)
+        if backup is not None:
+            print(f"Backup: {backup}")
+        apply_cleanup(db, plan)
+        print("Deleted. Audit-log rows and evidence files on disk were kept.")
+    finally:
+        db.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="VIGIL AI Classroom server (single entry point)")
     parser.add_argument("--host", type=str, default="127.0.0.1", help="Binding host IP (localhost by default)")
@@ -232,7 +268,17 @@ def main() -> None:
         default=os.getenv("VIGIL_DEMO_TOKEN"),
         help="Required lightweight API token when binding beyond localhost",
     )
+    parser.add_argument(
+        "--cleanup-test-data",
+        action="store_true",
+        help="List rooms without Seat ROIs (left by tests) and their records, then exit; add --yes to delete them",
+    )
+    parser.add_argument("--yes", action="store_true", help="Confirm --cleanup-test-data (a database backup is made first)")
     args = parser.parse_args()
+
+    if args.cleanup_test_data:
+        cleanup_test_data(confirm=args.yes)
+        return
 
     loopback_hosts = {"127.0.0.1", "localhost", "::1"}
     if args.host not in loopback_hosts and not args.demo_token:
@@ -240,6 +286,16 @@ def main() -> None:
     os.environ["VIGIL_BIND_HOST"] = args.host
     if args.demo_token:
         os.environ["VIGIL_DEMO_TOKEN"] = args.demo_token
+    # Reachable from other computers: proctors sign in (candidate exams, evidence and videos are
+    # personal data). An explicit VIGIL_AUTH_MODE still wins, with a warning when it is "optional".
+    if args.host not in loopback_hosts:
+        chosen = os.getenv("VIGIL_AUTH_MODE", "").strip().lower()
+        if not chosen:
+            os.environ["VIGIL_AUTH_MODE"] = "required"
+            logger.info("Network binding: sign-in required (VIGIL_AUTH_MODE=required)")
+        elif chosen != "required":
+            logger.warning("Network binding with VIGIL_AUTH_MODE=%s: pages and evidence open to anyone holding the "
+                           "demo token", chosen)
 
     # 1. Initialize DB Schema
     logger.info("Initializing schema tables...")
@@ -259,6 +315,8 @@ def main() -> None:
     print(f"  * Operations       : http://localhost:{args.port}/")
     if args.demo_token:
         print("  * Network access   : protected by X-Vigil-Demo-Token")
+    if os.getenv("VIGIL_AUTH_MODE", "").lower() == "required":
+        print(f"  * Sign-in          : required (first account: http://localhost:{args.port}/login)")
     print("  * Stop the server  : Ctrl+C in this window")
     print("=" * 70 + "\n")
 

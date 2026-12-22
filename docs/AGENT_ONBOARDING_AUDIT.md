@@ -118,7 +118,7 @@ Web REPLAY không chạy inference. Nó phát lại `data/demo_final/<preset>/re
 | PoseHeuristic head provider | không weight (hình học keypoint) | numpy | keypoint | yaw/pitch | khi `--head-provider pose_heuristic` | CPU | `head_pose_provider.py:127` | tuỳ chọn; **quy ước dấu yaw ngược 6DRepNet** (P1-1) |
 | `models/classroom_best.pt` | YOLO 5 lớp "cheating" | Ultralytics | frame | 5 class | — | — | `ClassroomDetector`, `video_processor`, `__main__` | LEGACY (route 410) |
 | `yolo11n.pt`, `yolo11s-pose.pt`, `yolo11m-pose.pt`, `weights/yolo26n.pt` | repo | — | — | — | — | — | không được tham chiếu | DEAD artifact |
-| `yolo12s.pt`, `yolov8n.pt` | repo / fallback | — | — | — | — | — | `classroom_training/` | chỉ dùng cho training |
+| `yolo12s.pt`, `yolov8n.pt` | repo / fallback | — | — | — | — | — | `archive/classroom_training/` | chỉ dùng cho training |
 | VIGIL One: `face_landmarker.task`, `efficientdet_lite0.tflite`, webrtcvad | `exam_monitor/assets` | MediaPipe Tasks | webcam | face/iris landmarks, object, VAD | per-frame | CPU | `exam_monitor/engine.py`, `audio.py` | ACTIVE (VIGIL One) |
 
 **Head pose (6DRepNet) chi tiết**

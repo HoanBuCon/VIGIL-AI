@@ -41,7 +41,7 @@ from storage.database import Base
 from storage.database import SessionLocal
 from storage.db_models import AuditLog, DetectionEvent, EventReview, ExamRoom, ExamSession, ExamSite
 from storage.review_service import ReviewCommand, ReviewTargetMissing, submit_event_review
-from exam_monitor.app import wait_for_worker_shutdown
+from exam_monitor.ui.common import wait_for_worker_shutdown
 from exam_monitor.engine import GazeAnalyzer
 from exam_monitor.events import EventDetector, EventRule
 from exam_monitor.models import AnalysisResult, EventType, Severity
@@ -235,10 +235,25 @@ def test_review_service_requires_durable_event_and_writes_audit():
 
 
 @pytest.mark.integration
-def test_favicon_endpoint_is_quiet():
+def test_favicon_endpoint_serves_the_official_logo():
     with TestClient(app) as client:
         response = client.get("/favicon.ico")
-    assert response.status_code == 204
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/x-icon"
+    assert response.content[:4] == bytes([0, 0, 1, 0])  # ICO header
+
+
+def test_every_page_uses_the_official_logo_and_wordmark_font():
+    from pathlib import Path
+
+    for page in Path("dashboard").glob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        assert "/static/assets/brand/favicon.ico" in html, page.name
+        if "vigil-brand" in html:
+            assert ("/static/assets/brand/logo-mark.png" in html or "/static/assets/brand/logo-login.png" in html), page.name
+            assert 'class="vigil-brand-mark"' not in html, page.name
+    css = Path("dashboard/css/vigil-shell.css").read_text(encoding="utf-8")
+    assert '/static/assets/fonts/dmc5.ttf' in css and Path("dashboard/assets/fonts/dmc5.ttf").is_file()
 
 
 def test_cli_and_web_adapters_share_canonical_srs_v2_pipeline():
@@ -454,7 +469,7 @@ def test_live_worker_crosses_first_incident_and_persists_evidence(tmp_path: Path
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(runtime_module, "get_demo_config", lambda _preset: config)
-    monkeypatch.setattr(runtime_module, "PoseClassroomDetector", FakeDetector)
+    monkeypatch.setattr(runtime_module, "pose_detector_for", lambda *args, **kwargs: FakeDetector())
     monkeypatch.setattr(runtime_module, "SeatManager", FakeSeatManager)
     monkeypatch.setattr(runtime_module, "create_head_pose_provider", lambda _name: FakeProvider())
     monkeypatch.setattr(runtime_module, "ObservationExtractor", FakeObservationExtractor)
@@ -557,14 +572,6 @@ def test_replay_crosses_incident_evidence_hash_and_human_review(tmp_path: Path, 
         db.close()
 
 
-def test_competition_profile_disables_legacy_inference(monkeypatch):
-    monkeypatch.delenv("VIGIL_ENABLE_LEGACY_INFERENCE", raising=False)
-    with TestClient(app) as client:
-        response = client.get("/api/v1/inference/status/legacy-session")
-    assert response.status_code == 410
-    assert "canonical" in response.json()["detail"].lower()
-
-
 def test_reference_upload_rejects_unsafe_or_unsupported_file(monkeypatch, tmp_path: Path):
     import api.routes.cameras as cameras_module
 
@@ -580,7 +587,7 @@ def test_reference_upload_rejects_unsafe_or_unsupported_file(monkeypatch, tmp_pa
 
 def test_demo_video_calibration_presets_return_real_video_frames():
     with TestClient(app) as client:
-        for preset in ("china1", "china2", "china3"):
+        for preset in ("classroom-01", "classroom-02", "classroom-03"):
             response = client.get(f"/api/v1/cameras/calibration-presets/{preset}/reference-frame")
             assert response.status_code == 200
             assert response.headers["content-type"] == "image/jpeg"
@@ -732,3 +739,21 @@ def test_configured_demo_token_protects_api(monkeypatch):
         )
     assert denied.status_code == 401
     assert allowed.status_code == 200
+
+
+def test_demo_token_from_the_address_is_remembered_for_every_page(monkeypatch):
+    monkeypatch.setenv("VIGIL_DEMO_TOKEN", "competition-secret")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/demo/status").status_code == 401
+        wrong = client.get("/online?token=guess")
+        assert "vigil_demo_token" not in wrong.cookies
+        page = client.get("/online?token=competition-secret")
+        assert page.status_code == 200 and client.cookies.get("vigil_demo_token") == "competition-secret"
+        assert client.get("/api/v1/demo/status").status_code == 200  # the cookie now carries the token
+
+
+def test_demo_token_is_not_needed_on_the_hub_computer(monkeypatch):
+    from api.main import _is_loopback
+
+    assert _is_loopback("127.0.0.1") and _is_loopback("::1") and _is_loopback("localhost")
+    assert not _is_loopback("192.168.1.20") and not _is_loopback("testclient") and not _is_loopback(None)

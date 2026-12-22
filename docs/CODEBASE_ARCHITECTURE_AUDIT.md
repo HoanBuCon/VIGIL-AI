@@ -21,7 +21,7 @@
 | Test result | `237 passed`, `0 failed`, `1 SQLAlchemy warning`, 21.40 s |
 | Accuracy conclusion | None. Passing code tests does not measure AI accuracy or field generalization. |
 
-The committed tree contains 643 files. A large share of `data/` and `reports/visualizations/` is generated or historical evidence, not source. The only modifications authorized by this audit are the four new audit documents listed at the end.
+The committed tree contains 643 files. A large share of `data/` and `archive/reports/visualizations/` is generated or historical evidence, not source. The only modifications authorized by this audit are the four new audit documents listed at the end.
 
 ## 2. Architectural inventory and classification
 
@@ -30,7 +30,7 @@ Classification follows runtime reachability, not filenames.
 | Path/module | Classification | Runtime role / evidence |
 |---|---|---|
 | `main.py`, `exam_monitor/app.py`, `engine.py`, `events.py`, `audio.py`, `sources.py`, `models.py`, `storage.py`, `theme.py` | **ACTIVE — PRODUCT A** | Desktop Local/Gaze entry and complete local pipeline. |
-| `eyes.py` | **COMPATIBILITY** | Earlier/local compatibility surface; `main.py` is the current desktop entry. |
+| `archive/eyes.py` | **COMPATIBILITY** | Earlier/local compatibility surface; `main.py` is the current desktop entry. |
 | `server.py`, `api/main.py`, `api/routes/demo.py`, `dashboard/demo.html`, `dashboard/js/demo.js` | **ACTIVE — PRODUCT B WEB SHELL** | Intended unified SRS v2 web demo. Contains P0 runtime/realtime defects documented below. |
 | `classroom_monitor/detector.py::PoseClassroomDetector` | **ACTIVE** | YOLO11 pose perception used by runner and runtime. |
 | `seat_manager.py`, `scene_context.py`, `head_pose_provider.py`, `observation_extractor.py`, `temporal_episode_engine.py`, `behavior_pattern_engine.py`, `seat_risk_tracker.py` | **ACTIVE — SRS v2 CORE** | Current actor/seat/temporal pipeline. |
@@ -46,7 +46,7 @@ Classification follows runtime reachability, not filenames.
 | `detector.py::ClassroomDetector` | **LEGACY BUT REACHABLE** | Five semantic classes and synthetic fallback; selected by legacy config. |
 | `spatial_matcher.py` | **LEGACY/REUSABLE** | Used by legacy `EventEngine`; current SRS v2 demo does not use it for actor identity. |
 | `worker_node.py`, `rtsp_reader.py`, `behavior_signals.py` | **EXPERIMENTAL / ALTERNATE SRS MVP** | Used by scalability script/tests, not by unified web or CLI demo. |
-| `classroom_training/` | **LEGACY TRAINING / EXPERIMENTAL** | Fine-tunes five semantic cheating classes; does not train current pretrained pose detector or 6DRepNet. |
+| `archive/classroom_training/` | **LEGACY TRAINING / EXPERIMENTAL** | Fine-tunes five semantic cheating classes; does not train current pretrained pose detector or 6DRepNet. |
 | `configs/scenes/*.yaml` | **ACTIVE** | Seat polygons, baselines, desk boundaries, capabilities and inferred-neighbor inputs. |
 | `validation/*.json` | **TEST/VALIDATION SOURCE** | Hand-authored expected patterns/timeline; not a current measured result. |
 | `data/ground_truth/` | **SOURCE + AUDIT ARTIFACT** | Frozen India GT plus integrity report; one malformed head record remains intentionally excluded. |
@@ -395,7 +395,7 @@ Observed sources:
 5. Engine constructor defaults.
 6. Environment: primarily `DATABASE_URL`; command-line options and launcher parameters.
 
-Intended comment says `scene > demo/base > engine`. Actual HPE provider and Hz use `demo_config OR scene`, so demo wins over scene. Temporal/risk resolver values use hardcoded constants rather than several matching `ClassroomConfig` fields. Example conflict: base yaw activation 32° and persistence 500 ms versus resolver/engine 28° and 400 ms. Pose confidence/imgsz bypass the resolver and come directly from the demo preset. Existing `docs/THRESHOLD_SOURCE_AUDIT.md` is useful but does not eliminate these runtime duplicates.
+Intended comment says `scene > demo/base > engine`. Actual HPE provider and Hz use `demo_config OR scene`, so demo wins over scene. Temporal/risk resolver values use hardcoded constants rather than several matching `ClassroomConfig` fields. Example conflict: base yaw activation 32° and persistence 500 ms versus resolver/engine 28° and 400 ms. Pose confidence/imgsz bypass the resolver and come directly from the demo preset. Existing `docs/archive/THRESHOLD_SOURCE_AUDIT.md` is useful but does not eliminate these runtime duplicates.
 
 No thresholds were tuned in this audit.
 
@@ -405,7 +405,7 @@ No thresholds were tuned in this audit.
 
 `classroom_training` trains a one-stage YOLO model with five semantic labels, 100 epochs by default, batch 8, image 640, patience 25, AMP, cosine LR, horizontal flip and mosaic. It copies `best.pt` to `models/classroom_best.pt`. Dataset YAML contains an absolute `H:/.../dataset` path, reducing reproducibility. Random seeds are not explicitly set in the training script.
 
-The committed report inventories 707 images: 493/130/84 train/valid/test, 19,353 boxes and severe class imbalance. The leakage script reports zero overlap by canonical filename, while `docs/DATASET_707_AUDIT.md` says temporally adjacent frames from the same source recording cross splits. These statements measure different notions of leakage and require human/source grouping validation.
+The committed report inventories 707 images: 493/130/84 train/valid/test, 19,353 boxes and severe class imbalance. The leakage script reports zero overlap by canonical filename, while `docs/archive/DATASET_707_AUDIT.md` says temporally adjacent frames from the same source recording cross splits. These statements measure different notions of leakage and require human/source grouping validation.
 
 This training is relevant only to the legacy semantic detector or a future auxiliary posture experiment. It must not be described as training current `yolo11n-pose.pt` or 6DRepNet.
 
@@ -595,4 +595,4 @@ Replace README, mark historical reports, publish one HEAD-bound run manifest and
 - `docs/CODEBASE_ARCHITECTURE_AUDIT.md`
 - `docs/TECHNICAL_DEBT_REGISTER.md`
 - `docs/LEGACY_AND_DEAD_CODE_MAP.md`
-- `docs/VIGIL_LOCAL_VS_CLASSROOM.md`
+- `docs/archive/VIGIL_LOCAL_VS_CLASSROOM.md`

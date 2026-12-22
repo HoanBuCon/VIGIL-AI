@@ -23,7 +23,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from classroom_monitor.head_pose_provider import (
+from classroom_monitor.head_pose import (
     HeadCropExtractor,
     HeadOrientationEstimate,
     HeadOrientationProvider,
@@ -230,7 +230,7 @@ def test_h9_factory_pose_heuristic():
 
 def test_h10_factory_sixdrepnet():
     """H10: Factory helper instantiates SixDRepNetHeadOrientationProvider."""
-    with patch("classroom_monitor.head_pose_provider.SixDRepNetHeadOrientationProvider._ensure_model_loaded"):
+    with patch("classroom_monitor.head_pose.sixdrepnet_provider.SixDRepNetHeadOrientationProvider._ensure_model_loaded"):
         p = create_head_pose_provider("sixdrepnet")
         assert isinstance(p, SixDRepNetHeadOrientationProvider)
 

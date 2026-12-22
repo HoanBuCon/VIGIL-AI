@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIGIL AI — Review queue</title>
+    <link rel="icon" href="/static/assets/brand/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/brand/favicon-32.png">
+    <link rel="apple-touch-icon" href="/static/assets/brand/apple-touch-icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/vigil-tokens.css">
+    <link rel="stylesheet" href="/static/css/vigil-shell.css">
+    <link rel="stylesheet" href="/static/css/demo.css">
+    <link rel="stylesheet" href="/static/css/review.css">
+    <script src="/static/js/vigil-theme.js"></script>
+    <script src="/static/js/vigil-product.js"></script>
+    <!-- Tailwind compiled locally (dashboard/tailwind.config.js): the Hub must work without Internet -->
+    <link rel="stylesheet" href="/static/css/tailwind-build.css">
+</head>
+<body class="vigil-classroom vigil-review antialiased font-sans min-h-screen flex flex-col">
+
+    <aside class="vigil-sidebar" aria-label="Classroom workspace navigation">
+        <a href="/" class="vigil-brand" aria-label="VIGIL Classroom home">
+            <img class="vigil-brand-logo" src="/static/assets/brand/logo-mark.png" alt="" width="36" height="36">
+            <span class="vigil-brand-copy"><strong>VIGIL AI</strong><small>BURY THE LIGHT</small></span>
+        </a>
+        <div class="vigil-nav-label">MONITOR</div>
+        <nav class="vigil-nav">
+            <a href="/" class="vigil-nav-item"><span>01</span><strong>Operations</strong></a>
+            <a href="/demo" class="vigil-nav-item"><span>02</span><strong>Live monitor</strong></a>
+            <a href="/wall" class="vigil-nav-item"><span>03</span><strong>Video wall</strong></a>
+            <a href="/online" class="vigil-nav-item"><span>04</span><strong>Online exams</strong></a>
+        </nav>
+        <div class="vigil-nav-label">REVIEW</div>
+        <nav class="vigil-nav">
+            <a href="/review" class="vigil-nav-item is-active" aria-current="page"><span>05</span><strong>Review queue</strong></a>
+            <a href="/playback" class="vigil-nav-item"><span>06</span><strong>Playback</strong></a>
+            <a href="/reports" class="vigil-nav-item"><span>07</span><strong>Reports</strong></a>
+        </nav>
+        <div class="vigil-nav-label">SETUP</div>
+        <nav class="vigil-nav">
+            <a href="/sessions" class="vigil-nav-item"><span>08</span><strong>Exams & sessions</strong></a>
+            <a href="/calibration" class="vigil-nav-item"><span>09</span><strong>Seat calibration</strong></a>
+            <a href="/admin" class="vigil-nav-item"><span>10</span><strong>System</strong></a>
+            <button type="button" class="vigil-nav-item vigil-theme-toggle" data-theme-toggle><span data-theme-icon>☀</span><strong data-theme-label>Light mode</strong></button>
+        </nav>
+        <div class="vigil-user" data-user-slot></div>
+        <div class="vigil-sidebar-note">
+            <span class="vigil-sidebar-note-dot"></span>
+            <div><strong>HUMAN REVIEW</strong><small>AI prioritizes. Proctors decide.</small></div>
+        </div>
+    </aside>
+
+    <header class="vg-topbar">
+        <div class="vg-topbar-title">
+            <span class="vg-eyebrow">05 · Review queue</span>
+            <h1 class="vg-title">Review queue</h1>
+            <span class="vg-subtitle">Every AI incident and proctor bookmark, across all sessions and rooms.</span>
+        </div>
+        <div class="vg-actions">
+            <label class="reviewer-field" title="Recorded with every decision you make on this computer">
+                <span>Reviewer</span>
+                <input id="reviewerName" maxlength="60" placeholder="Your name" autocomplete="name">
+            </label>
+        </div>
+    </header>
+
+    <main class="classroom-workspace flex-1 w-full">
+        <div id="reviewError" role="alert" class="review-error hidden"></div>
+
+        <!-- Filters -->
+        <div class="session-toolbar review-toolbar">
+            <div class="toolbar-group">
+                <div class="segmented-control status-filters" role="group" aria-label="Review status">
+                    <button type="button" data-status="PENDING" aria-pressed="true" class="vigil-btn vigil-btn--sm filter-btn">Pending <span data-count-for="PENDING">0</span></button>
+                    <button type="button" data-status="CONFIRMED" aria-pressed="false" class="vigil-btn vigil-btn--sm filter-btn">Confirmed <span data-count-for="CONFIRMED">0</span></button>
+                    <button type="button" data-status="REJECTED" aria-pressed="false" class="vigil-btn vigil-btn--sm filter-btn">Rejected <span data-count-for="REJECTED">0</span></button>
+                    <button type="button" data-status="INCONCLUSIVE" aria-pressed="false" class="vigil-btn vigil-btn--sm filter-btn">Unsure <span data-count-for="INCONCLUSIVE">0</span></button>
+                    <button type="button" data-status="ALL" aria-pressed="false" class="vigil-btn vigil-btn--sm filter-btn">All</button>
+                </div>
+                <select id="filterRoom" class="room-select" aria-label="Room"><option value="">All rooms</option></select>
+                <select id="filterPattern" class="room-select" aria-label="Behaviour"><option value="">All behaviours</option></select>
+                <select id="filterSeverity" class="room-select narrow" aria-label="Severity">
+                    <option value="">Any severity</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                </select>
+                <select id="filterProduct" class="room-select narrow" aria-label="Product">
+                    <option value="ALL">Classroom + One</option>
+                    <option value="CLASSROOM">VIGIL Classroom</option>
+                    <option value="ONE">VIGIL One</option>
+                </select>
+                <select id="filterSource" class="room-select narrow" aria-label="Source">
+                    <option value="ALL">AI + proctor</option>
+                    <option value="AI">AI only</option>
+                    <option value="MANUAL">Proctor only</option>
+                </select>
+            </div>
+            <div class="toolbar-group">
+                <select id="sortOrder" class="room-select narrow" aria-label="Sort">
+                    <option value="newest">Newest</option>
+                    <option value="priority">Priority</option>
+                </select>
+                <span class="shortcut-hint" title="J/K: next/previous · C/R/I: decision · Enter: save and next">⌨ J K · C R I · Enter</span>
+            </div>
+        </div>
+
+        <!-- List + evidence -->
+        <div class="review-layout">
+            <section class="review-panel review-list-panel" aria-label="Incidents">
+                <div class="review-panel-inner">
+                    <div class="review-heading">
+                        <h2 id="listHeading">Pending</h2>
+                        <span id="listCount" class="list-count">0</span>
+                    </div>
+                    <div id="reviewList" class="review-list" role="list">
+                        <div class="review-empty">Loading…</div>
+                    </div>
+                    <div class="list-pager">
+                        <button type="button" id="btnMore" class="vigil-btn vigil-btn--sm hidden">Load more</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="viewer-card review-detail" aria-label="Evidence and decision">
+                <div id="detailEmpty" class="review-empty detail-empty">Select an incident on the left.</div>
+                <div id="detailBody" class="hidden">
+                    <div class="detail-head">
+                        <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                            <span id="dSeat" class="detail-seat">S--</span>
+                            <h2 id="dTitle" class="detail-title">--</h2>
+                            <span id="dSeverity" class="detail-chip">--</span>
+                            <span id="dStatus" class="queue-status">--</span>
+                        </div>
+                        <div id="dScore" class="detail-score" title="Review priority">--</div>
+                    </div>
+                    <div id="dContext" class="detail-context">--</div>
+
+                    <div class="evidence-grid">
+                        <div>
+                            <div class="evidence-label">
+                                <span>Evidence clip</span>
+                                <a id="dSessionVideo" class="hidden" href="#">Whole exam video</a>
+                                <label class="focus-toggle"><input type="checkbox" id="chkFocus" checked> Highlight suspect</label>
+                                <label class="focus-toggle" title="What the analysis saw on each frame: person boxes (Classroom), face and gaze (VIGIL One)"><input type="checkbox" id="chkDebug"> Debug</label>
+                            </div>
+                            <div class="evidence-frame">
+                                <video id="dVideo" controls preload="metadata"></video>
+                                <svg id="dVideoFocus" class="focus-svg hidden" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                                <svg id="dVideoDebug" class="focus-svg debug-svg hidden" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                                <div id="dDebugInfo" class="debug-info hidden"></div>
+                                <div id="dVideoStatus" class="evidence-status hidden"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="evidence-label"><span>Evidence frame</span><a id="dSnapshotLink" href="#" target="_blank" rel="noopener">Open</a></div>
+                            <div class="evidence-frame">
+                                <img id="dSnapshot" alt="Evidence frame">
+                                <svg id="dSnapshotFocus" class="focus-svg hidden" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-columns">
+                        <dl class="detail-facts">
+                            <div><dt>Timing</dt><dd id="dTiming">--</dd></div>
+                            <div><dt>Session</dt><dd id="dSession">--</dd></div>
+                            <div><dt>Cues</dt><dd id="dCues">--</dd></div>
+                            <div><dt>Evidence</dt><dd id="dIntegrity">--</dd></div>
+                            <div><dt>Last decision</dt><dd id="dLastDecision">--</dd></div>
+                        </dl>
+
+                        <p id="closedNotice" class="closed-notice hidden">This session is closed: its report was approved, so decisions are frozen. A chief proctor can reopen it on the <a id="closedReportLink" href="/reports">Reports</a> page.</p>
+                        <form id="decisionForm" class="decision-form">
+                            <div class="decision-buttons" role="group" aria-label="Decision">
+                                <button type="button" data-decision="CONFIRMED" class="vigil-btn decision-btn">Confirm <kbd>C</kbd></button>
+                                <button type="button" data-decision="REJECTED" class="vigil-btn decision-btn">Reject <kbd>R</kbd></button>
+                                <button type="button" data-decision="INCONCLUSIVE" class="vigil-btn decision-btn">Unsure <kbd>I</kbd></button>
+                            </div>
+                            <select id="dReason" aria-label="Reason">
+                                <option value="NONE">Reason (optional)</option>
+                                <optgroup label="Confirm">
+                                    <option value="OBSERVED_POLICY_VIOLATION">Observed policy violation</option>
+                                    <option value="UNAUTHORIZED_INTERACTION">Unauthorized interaction</option>
+                                    <option value="UNAUTHORIZED_MATERIAL">Unauthorized material</option>
+                                </optgroup>
+                                <optgroup label="Reject">
+                                    <option value="NORMAL_WRITING">Normal writing</option>
+                                    <option value="NORMAL_HEAD_MOVEMENT">Normal head movement</option>
+                                    <option value="PROCTOR_OCCLUSION">Teacher / proctor in view</option>
+                                    <option value="SEAT_MAPPING_ERROR">Wrong student / seat</option>
+                                    <option value="LOW_IMAGE_QUALITY">Low image quality</option>
+                                    <option value="FALSE_POSITIVE">Other false positive</option>
+                                </optgroup>
+                                <optgroup label="Unsure">
+                                    <option value="INSUFFICIENT_EVIDENCE">Insufficient evidence</option>
+                                    <option value="OCCLUDED">Occluded</option>
+                                </optgroup>
+                                <option value="OTHER">Other</option>
+                            </select>
+                            <textarea id="dNotes" rows="2" maxlength="4000" placeholder="Notes for the exam board (optional)"></textarea>
+                            <div class="decision-submit">
+                                <span id="decisionMessage" class="decision-message"></span>
+                                <button type="submit" id="btnSubmit" class="vigil-btn vigil-btn--primary">Save &amp; next <kbd>Enter</kbd></button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="classroom-footer border-t py-4 text-center text-xs font-mono">
+        VIGIL AI &bull; Human review &bull; AI flags, proctors decide
+    </footer>
+
+    <script src="/static/js/focus-overlay.js"></script>
+    <script src="/static/js/review-debug.js"></script>
+    <script src="/static/js/review.js"></script>
+    <script src="/static/js/vigil-auth.js"></script>
+</body>
+</html>

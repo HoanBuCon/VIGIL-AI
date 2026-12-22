@@ -19,7 +19,7 @@ from classroom_monitor.behavior_pattern_engine import BehaviorPattern, BehaviorP
 from classroom_monitor.demo.config import DemoVideoConfig, get_demo_config
 from classroom_monitor.demo.renderer import DemoHUDOverlayRenderer
 from classroom_monitor.demo.seating import CalibrationMismatchError, build_scene_seating, validate_seating
-from classroom_monitor.head_pose_provider import HeadCropExtractor, HeadOrientationEstimate
+from classroom_monitor.head_pose import HeadCropExtractor, HeadOrientationEstimate
 from classroom_monitor.models import ClassroomEvent, Detection, SeverityLevel
 from classroom_monitor.observation_extractor import ObservationExtractor, ObservationType, RawObservation
 from classroom_monitor.scene_context import DeskGeometry, SeatContext, SeatGraph, SeatNeighbors
@@ -38,7 +38,7 @@ def _person(x1: int, y1: int, x2: int, y2: int, conf: float = 0.9) -> Detection:
 
 # --- P0-1 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("preset", ["china1", "china2", "china3"])
+@pytest.mark.parametrize("preset", ["classroom-01", "classroom-02", "classroom-03"])
 def test_runs_use_the_seats_saved_from_the_web_calibration(preset, calibrated_demo_rooms):
     seating = build_scene_seating(get_demo_config(preset))
     assert seating.source == "database"
@@ -188,6 +188,31 @@ def test_two_boxes_for_one_student_count_as_one_person():
     occ = mgr.occupancies["S1"]
     assert occ.person_count == 1
     assert occ.assigned_detection is upper_body
+
+
+def test_far_seat_drawn_around_the_head_still_finds_its_student():
+    mgr = SeatManager(room_id="R")
+    # A back-row ROI covering only the head and shoulders
+    mgr.load_seats([SeatDefinition(seat_id="FAR", room_id="R", seat_code="FAR", polygon=_square(100, 0, 60))])
+    student = _posed((110, 10, 150, 140), ((115, 55), (145, 55)))
+    student.keypoints[0] = [130, 30, 0.9]   # nose
+    student.keypoints[1] = [126, 26, 0.9]   # eyes
+    student.keypoints[2] = [134, 26, 0.9]
+    # The torso point (below the shoulders) lies under the ROI
+    assert SeatManager._anchor(student)[1] > 60
+    mapped, unmapped = mgr.map_detections_to_seats([student], 0.0)
+    assert mapped["FAR"] is student
+    assert unmapped == []
+
+    # A standing teacher whose head passes through the same ROI is not its student
+    mgr2 = SeatManager(room_id="R")
+    mgr2.load_seats([SeatDefinition(seat_id="FAR", room_id="R", seat_code="FAR", polygon=_square(100, 0, 60))])
+    teacher = _posed((100, 10, 160, 400), ((112, 70), (148, 70)))
+    teacher.keypoints[0] = [130, 30, 0.9]
+    teacher.keypoints[1] = [126, 26, 0.9]
+    mapped, unmapped = mgr2.map_detections_to_seats([teacher], 0.0)
+    assert mapped["FAR"] is None
+    assert unmapped == [teacher]
 
 
 def test_box_stretching_over_the_next_row_stays_in_its_own_seat():
@@ -390,7 +415,7 @@ def test_raw_head_offset_does_not_open_episodes_until_related_to_the_student():
 
 
 def test_head_offset_baseline_is_the_students_usual_posture():
-    from classroom_monitor.head_pose_provider import HeadOffsetBaseline
+    from classroom_monitor.head_pose import HeadOffsetBaseline
 
     baseline = HeadOffsetBaseline(window_ms=30000.0, min_samples=5)
     for ts in range(4):
@@ -474,7 +499,10 @@ def render_setup():
     seat = SeatDefinition(seat_id="SEAT-01", room_id="R", seat_code="SEAT-01", polygon=_square(50, 50))
     mgr = SeatManager(room_id="R")
     mgr.load_seats([seat])
-    mgr.occupancies["SEAT-01"] = SeatOccupancy(seat=seat, state=SeatState.OCCUPIED)
+    mgr.occupancies["SEAT-01"] = SeatOccupancy(
+        seat=seat, state=SeatState.OCCUPIED,
+        assigned_detection=Detection(class_id=0, class_name="person", confidence=0.9, bbox=(70, 60, 130, 140)),
+    )
     tracker = SeatRiskTracker(room_id="R", cooldown_duration_ms=5000.0)
     return mgr, tracker, DemoHUDOverlayRenderer(debug_overlay=False), np.zeros((300, 300, 3), dtype=np.uint8)
 
@@ -513,9 +541,10 @@ def test_review_card_shows_trigger_score_not_post_reset_score():
 
 def test_neighbours_are_the_candidates_own_sides_when_camera_faces_them():
     seats = [
+        # Seats side by side in one row (adjacent ROIs)
         SeatDefinition(seat_id="IMG_LEFT", room_id="R", seat_code="IMG_LEFT", polygon=_square(0, 0)),
-        SeatDefinition(seat_id="MID", room_id="R", seat_code="MID", polygon=_square(150, 0)),
-        SeatDefinition(seat_id="IMG_RIGHT", room_id="R", seat_code="IMG_RIGHT", polygon=_square(300, 0)),
+        SeatDefinition(seat_id="MID", room_id="R", seat_code="MID", polygon=_square(100, 0)),
+        SeatDefinition(seat_id="IMG_RIGHT", room_id="R", seat_code="IMG_RIGHT", polygon=_square(200, 0)),
     ]
     facing = SeatGraph(room_id="R")  # default: camera facing the candidates
     facing.auto_infer_neighbors_from_polygons(seats)
@@ -528,8 +557,31 @@ def test_neighbours_are_the_candidates_own_sides_when_camera_faces_them():
     assert behind.get_context("MID").neighbors.left_neighbor_id == "IMG_LEFT"
 
 
+def test_only_desk_mates_in_the_same_row_are_left_right_neighbours():
+    seats = [
+        # front row: a desk of two, then an aisle, then the next desk
+        SeatDefinition(seat_id="A", room_id="R", seat_code="A", polygon=_square(0, 200)),
+        SeatDefinition(seat_id="B", room_id="R", seat_code="B", polygon=_square(100, 200)),
+        SeatDefinition(seat_id="ACROSS_AISLE", room_id="R", seat_code="ACROSS_AISLE", polygon=_square(260, 200)),
+        # the row behind, drawn above and slightly offset (perspective)
+        SeatDefinition(seat_id="BEHIND", room_id="R", seat_code="BEHIND", polygon=_square(40, 100)),
+        SeatDefinition(seat_id="BEHIND2", room_id="R", seat_code="BEHIND2", polygon=_square(140, 100)),
+    ]
+    graph = SeatGraph(room_id="R", camera_view="behind_subjects")
+    graph.auto_infer_neighbors_from_polygons(seats)
+
+    def sides(code):
+        n = graph.get_context(code).neighbors
+        return n.left_neighbor_id, n.right_neighbor_id
+
+    assert sides("A") == (None, "B")
+    assert sides("B") == ("A", None)          # not the seat across the aisle
+    assert sides("ACROSS_AISLE") == (None, None)
+    assert sides("BEHIND") == (None, "BEHIND2")  # not linked to the row in front
+
+
 def test_pose_heuristic_uses_the_same_subject_centric_sign_as_6drepnet():
-    from classroom_monitor.head_pose_provider import PoseHeuristicHeadOrientationProvider
+    from classroom_monitor.head_pose import PoseHeuristicHeadOrientationProvider
 
     kps = np.zeros((17, 3), dtype=np.float32)
     kps[0] = [140.0, 120.0, 0.9]  # nose toward image-left
@@ -542,7 +594,7 @@ def test_pose_heuristic_uses_the_same_subject_centric_sign_as_6drepnet():
 # --- P1-2: per-seat neutral yaw ----------------------------------------------
 
 def test_adaptive_baseline_removes_seat_perspective_offset():
-    from classroom_monitor.head_pose_provider import AdaptiveYawBaseline
+    from classroom_monitor.head_pose import AdaptiveYawBaseline
 
     baseline = AdaptiveYawBaseline(window_ms=60000.0, min_samples=5)
     est = HeadOrientationEstimate(yaw=-50.0, pitch=10.0, quality=0.9, source="sixdrepnet")
@@ -642,3 +694,62 @@ def test_incident_focus_carries_seat_and_person_location():
     fallback = incident_focus(seat_polygon=_square(0, 0), person_bbox=(0, 0, 0, 0),
                               current_bbox=(5, 5, 50, 90), frame_shape=(720, 1280, 3))
     assert fallback["person_bbox"] == [5.0, 5.0, 50.0, 90.0]
+
+
+# --- Desk mates' heads together -------------------------------------------
+
+def _student(nose_x: float, shoulder_x: float) -> Detection:
+    kps = np.zeros((17, 3), dtype=np.float32)
+    kps[0] = [nose_x, 40, 0.9]
+    kps[5] = [shoulder_x - 30, 80, 0.9]
+    kps[6] = [shoulder_x + 30, 80, 0.9]
+    return Detection(class_id=0, class_name="person", confidence=0.9,
+                     bbox=(int(shoulder_x - 50), 0, int(shoulder_x + 50), 200), keypoints=kps)
+
+
+def _desk_mates_graph() -> SeatGraph:
+    seats = [
+        SeatDefinition(seat_id="L", room_id="R", seat_code="L", polygon=_square(0, 0)),
+        SeatDefinition(seat_id="M", room_id="R", seat_code="M", polygon=_square(100, 0)),
+    ]
+    graph = SeatGraph(room_id="R")
+    graph.auto_infer_neighbors_from_polygons(seats)
+    return graph
+
+
+def _run_heads(monitor, frames):
+    """frames: list of (ts, left nose x, right nose x, people at right seat)."""
+    found = []
+    for ts, left_nose, right_nose, right_count in frames:
+        people = {"L": (_student(left_nose, 50), 1, 1), "M": (_student(right_nose, 150), right_count, 1)}
+        found += monitor.update(people, float(ts))
+    return found
+
+
+def test_desk_mates_bringing_heads_together_are_both_flagged():
+    from classroom_monitor.pair_proximity import HeadsTogetherMonitor
+
+    monitor = HeadsTogetherMonitor(_desk_mates_graph(), min_samples=10)
+    apart = [(ts, 50, 150, 1) for ts in range(0, 10000, 100)]       # 100 px = 1.7 shoulder widths
+    together = [(ts, 90, 115, 1) for ts in range(10000, 13000, 100)]  # heads over one paper
+    found = _run_heads(monitor, apart + together)
+    assert {p.seat_id for p in found} == {"L", "M"}
+    assert all(p.pattern_type == PatternType.HEADS_TOGETHER.value for p in found)
+
+
+def test_pair_that_always_looks_close_is_not_flagged():
+    from classroom_monitor.pair_proximity import HeadsTogetherMonitor
+
+    monitor = HeadsTogetherMonitor(_desk_mates_graph(), min_samples=10)
+    # The same short gap the whole time (e.g. perspective), never "apart"
+    assert _run_heads(monitor, [(ts, 90, 115, 1) for ts in range(0, 13000, 100)]) == []
+
+
+def test_heads_together_ignores_a_seat_with_someone_else_at_it():
+    from classroom_monitor.pair_proximity import HeadsTogetherMonitor
+
+    monitor = HeadsTogetherMonitor(_desk_mates_graph(), min_samples=10)
+    apart = [(ts, 50, 150, 1) for ts in range(0, 10000, 100)]
+    # A teacher leaning over the right seat
+    crowded = [(ts, 90, 115, 2) for ts in range(10000, 13000, 100)]
+    assert _run_heads(monitor, apart + crowded) == []

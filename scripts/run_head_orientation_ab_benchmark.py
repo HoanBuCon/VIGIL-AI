@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from classroom_monitor.config import ClassroomConfig
 from classroom_monitor.detector import PoseClassroomDetector
-from classroom_monitor.head_pose_provider import (
+from classroom_monitor.head_pose import (
     HeadCropExtractor,
     HeadOrientationEstimate,
     PoseHeuristicHeadOrientationProvider,

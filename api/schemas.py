@@ -300,28 +300,23 @@ class StatisticsSummaryResponse(BaseModel):
     active_rooms: int
     completed_sessions: int
     unreviewed_events_count: int = 0
+    pending_by_severity: Dict[str, int] = {}
+    closed_unresolved_count: int = 0
+    events_by_pattern: Dict[str, int] = {}
+    events_by_review_status: Dict[str, int] = {}
+    monitored_rooms: int = 0
+    running_sessions: int = 0
 
 
 class RoomRankingItem(BaseModel):
     room_id: str
     room_name: str
+    room_code: Optional[str] = None
     site_name: str
-    risk_score: int
+    risk_score: int  # highest priority among the room's PENDING incidents
     total_events: int
+    pending: int = 0
+    confirmed: int = 0
+    rejected: int = 0
+    inconclusive: int = 0
     status: str
-
-
-# ---- Inference Control Schemas ----
-class InferenceStartRequest(BaseModel):
-    session_id: str
-    video_source: Optional[str] = None  # File path, RTSP url, or "0" for webcam
-    max_frames: Optional[int] = None
-
-
-class InferenceStatusResponse(BaseModel):
-    session_id: str
-    is_running: bool
-    frames_processed: int
-    current_fps: float
-    events_detected: int
-    last_error: Optional[str] = None
